@@ -11,19 +11,19 @@
 [![Modes: Light + Dark](https://img.shields.io/badge/modes-Light%20%2B%20Dark-1d5b6f.svg)](#theme-previews)
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 
-[Install](#install) · [Theme previews](#theme-previews) · [Color palette](#color-palette-and-contrast) · [How the water loop works](#how-the-water-loop-works) · [Demo video (MP4)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.0.2/stillwater-torii-demo.mp4)
+[Install](#install) · [Theme previews](#theme-previews) · [Color palette](#color-palette-and-contrast) · [How the water loop works](#how-the-water-loop-works) · [Live toggle MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.0.2/stillwater-torii-live-toggle.mp4)
 
 <br />
 
-<img src="docs/preview-detail-motion.webp" alt="Animated side-by-side detail of Morning Low Tide and Moonlit Basalt showing flowing hair, swaying feet, concentric ripples, swimming koi wakes, and refracted torii reflections" width="100%" />
+<img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii in Google Antigravity toggling between Morning Low Tide Light mode and Moonlit Basalt Dark mode" width="100%" />
 
-*Live animated WebP loop. Left: Morning Low Tide (Light). Right: Moonlit Basalt (Dark). Download the [full H.264 MP4 demo reel (8.6 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.0.2/stillwater-torii-demo.mp4) from release v2.0.2.*
+*Live recording in Google Antigravity switching between Morning Low Tide (Light) and Moonlit Basalt (Dark). Download the [1080p live toggle MP4 (7.0 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.0.2/stillwater-torii-live-toggle.mp4) or the [full wallpaper reel MP4 (8.6 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.0.2/stillwater-torii-demo.mp4) from release v2.0.2.*
 
 </div>
 
 ## Overview
 
-Stillwater Torii is a paired Light and Dark UI theme plugin for Google Antigravity. Both modes register under the shared `Stillwater Torii` preset label, so switching between Light and Dark in Antigravity keeps the same seaside shrine reflecting pool scene across both modes.
+Stillwater Torii is a paired Light and Dark UI theme plugin for Google Antigravity. Both modes register under the shared `Stillwater Torii` preset label, so toggling between Light and Dark in Antigravity keeps the same seaside shrine reflecting pool scene across both modes.
 
 All visual subjects stay within the upper 55 percent of the frame. The lower 40 percent transitions smoothly into the UI background color, so the centered greeting pill and bottom prompt composer never cut across the seated figure, the torii reflection, or the swimming koi.
 
@@ -80,7 +80,7 @@ The Home view displays the animated shallow water scene in the upper half and fa
 
 | Morning Low Tide (Light) | Moonlit Basalt (Dark) |
 | :---: | :---: |
-| <img src="docs/preview-home-light.webp" alt="Stillwater Torii Morning Low Tide Home view preview" width="100%" /> | <img src="docs/preview-home-dark.webp" alt="Stillwater Torii Moonlit Basalt Home view preview" width="100%" /> |
+| <img src="docs/preview-home-light.webp" alt="Stillwater Torii Morning Low Tide Home view screenshot" width="100%" /> | <img src="docs/preview-home-dark.webp" alt="Stillwater Torii Moonlit Basalt Home view screenshot" width="100%" /> |
 
 ### Chat view and Prism syntax colors
 
@@ -88,7 +88,7 @@ The Chat view layers a stretch-safe frosted SVG backdrop (`chatColumn`) over the
 
 | Morning Low Tide (Light) | Moonlit Basalt (Dark) |
 | :---: | :---: |
-| <img src="docs/preview-chat-light.webp" alt="Stillwater Torii Morning Low Tide Chat view and Prism syntax preview" width="100%" /> | <img src="docs/preview-chat-dark.webp" alt="Stillwater Torii Moonlit Basalt Chat view and Prism syntax preview" width="100%" /> |
+| <img src="docs/preview-chat-light.webp" alt="Stillwater Torii Morning Low Tide Chat view screenshot" width="100%" /> | <img src="docs/preview-chat-dark.webp" alt="Stillwater Torii Moonlit Basalt Chat view screenshot" width="100%" /> |
 
 ## Color palette and contrast
 
@@ -106,6 +106,8 @@ Every UI seed and all 18 Prism syntax tokens pass WCAG 2.1 AA contrast over the 
 | Lowest of 18 Prism syntax tokens (`comment`) | `5.56:1` (`4.88:1` chat) | `6.18:1` (`5.03:1` chat) | `>= 3.0:1` |
 
 ## How the water loop works
+
+<img src="docs/preview-detail-motion.webp" alt="Animated side-by-side detail of Morning Low Tide and Moonlit Basalt showing flowing hair, swaying feet, concentric ripples, swimming koi wakes, and refracted torii reflections" width="100%" />
 
 Each animated wallpaper is rendered as a mathematically periodic seamless loop and packed below Antigravity's 4 MiB WebP limit:
 
@@ -144,6 +146,7 @@ stillwater-torii/
 │   ├── chat-column-light.svg
 │   └── chat-column-dark.svg
 └── docs/
+    ├── preview-toggle-demo.webp
     ├── preview-detail-motion.webp
     ├── preview-home-light.webp
     ├── preview-home-dark.webp
