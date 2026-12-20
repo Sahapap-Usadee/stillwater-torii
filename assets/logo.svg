@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="poolGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2b6777"/>
+      <stop offset="55%" stop-color="#1e4959"/>
+      <stop offset="100%" stop-color="#132b3a"/>
+    </linearGradient>
+    <linearGradient id="toriiGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#dc634c"/>
+      <stop offset="100%" stop-color="#b44230"/>
+    </linearGradient>
+    <linearGradient id="waterGlint" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a8dce8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#e8f7fb" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#a8dce8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Circular reflecting pool emblem (10% margin: radius 48 inside 128x128) -->
+  <circle cx="64" cy="64" r="48" fill="url(#poolGrad)" stroke="#d99f62" stroke-width="2.5" stroke-opacity="0.82"/>
+  <!-- Soft crescent moon / morning sun halo -->
+  <circle cx="84" cy="40" r="8.5" fill="#f7e6bf" opacity="0.90"/>
+  <circle cx="87.5" cy="38.2" r="7.2" fill="#275d6d"/>
+  <!-- Weathered vermilion Torii silhouette -->
+  <path d="M 33,44 C 46,47.5 82,47.5 95,44 L 93,49.5 C 80,52 48,52 35,49.5 Z" fill="url(#toriiGrad)"/>
+  <rect x="39" y="55" width="50" height="4.2" rx="1.8" fill="url(#toriiGrad)"/>
+  <rect x="46" y="48" width="5.8" height="27" rx="1.5" fill="url(#toriiGrad)"/>
+  <rect x="76.2" y="48" width="5.8" height="27" rx="1.5" fill="url(#toriiGrad)"/>
+  <rect x="61.5" y="49" width="5" height="7" rx="1" fill="#f0c784" opacity="0.92"/>
+  <!-- Calm horizon water line -->
+  <rect x="24" y="75.5" width="80" height="1.6" rx="0.8" fill="url(#waterGlint)"/>
+  <!-- Shimmering torii reflection in still water -->
+  <g opacity="0.44">
+    <rect x="46.5" y="79" width="5" height="11" rx="1.4" fill="#d96a54"/>
+    <rect x="76.5" y="79" width="5" height="11" rx="1.4" fill="#d96a54"/>
+    <rect x="41" y="88" width="46" height="3.2" rx="1.4" fill="#d96a54"/>
+    <rect x="48" y="94.5" width="32" height="2.4" rx="1.2" fill="#d96a54" opacity="0.72"/>
+  </g>
+  <!-- Subtle concentric ripple & graceful koi curve -->
+  <ellipse cx="64" cy="85" rx="28" ry="5.5" fill="none" stroke="#b9e6f0" stroke-width="1.2" opacity="0.58"/>
+  <path d="M 55,98 C 60,94.5 68,94.5 74,97.2 C 70,99.5 62,100.2 55,98 Z" fill="#f8f2e4" opacity="0.92"/>
+  <path d="M 55,98 L 50,95.8 L 51.4,98.2 L 49.5,100.6 Z" fill="#e69274" opacity="0.88"/>
+</svg>

@@ -1,0 +1,62 @@
+{
+  "id": "stillwater-torii-dark",
+  "label": "Stillwater Torii",
+  "mode": "dark",
+  "seeds": {
+    "background": "#0d1520",
+    "foreground": "#e3ebf3",
+    "primary": "#dca162",
+    "primaryForeground": "#0f151e",
+    "codeForeground": "#8dc6e6",
+    "sidebar": "#091019",
+    "card": "#141f2eeb",
+    "homeGlow": "#94bce024",
+    "border": "#94b4d21c",
+    "cardBorder": "#94b4d228",
+    "link": "#8ac3e8",
+    "success": "#76c7b4",
+    "warning": "#e3b270",
+    "error": "#e5897f",
+    "sidebarStrong": "#060b12",
+    "cardStrong": "#1a2738",
+    "borderStrong": "#94b4d23a",
+    "cardBorderStrong": "#94b4d24a"
+  },
+  "syntax": {
+    "comment": "#8498ad",
+    "punctuation": "#99aec2",
+    "property": "#95c9e8",
+    "deleted": "#e5897f",
+    "inserted": "#76c7b4",
+    "tag": "#aab4e8",
+    "constant": "#b8c0ea",
+    "number": "#e2b476",
+    "string": "#8ecdd6",
+    "attrName": "#a8b6e4",
+    "builtin": "#86c5e8",
+    "operator": "#9eb7cf",
+    "variable": "#dbe6f0",
+    "attrValue": "#9ed2da",
+    "keyword": "#a1b2ed",
+    "function": "#84c2ec",
+    "className": "#bac6ec",
+    "regex": "#e0b67e"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/home-dark.webp",
+      "rendering": "auto",
+      "opacity": 1
+    },
+    "chat": {
+      "src": "assets/chat-dark.webp",
+      "rendering": "auto",
+      "opacity": 0.94
+    },
+    "chatColumn": {
+      "src": "assets/chat-column-dark.svg",
+      "rendering": "auto",
+      "opacity": 1
+    }
+  }
+}

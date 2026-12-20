@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" width="1200" height="430">
+  <defs>
+    <style>
+      .h { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif; font-weight: 700; font-size: 18px; }
+      .sub { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; font-weight: 500; font-size: 12px; }
+      .lbl { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; }
+      .hex { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 10.5px; }
+      .sec { font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: 0.08em; }
+    </style>
+  </defs>
+
+  <!-- Light Mode Panel: Morning Low Tide -->
+  <rect x="0" y="0" width="590" height="430" rx="18" fill="#f4f1e8" stroke="#3f5860" stroke-opacity="0.22" stroke-width="1.2"/>
+  <text x="28" y="38" class="h" fill="#1b262c">Morning Low Tide</text>
+  <text x="28" y="57" class="sub" fill="#576266">Light mode · Body 13.67:1 · Frosted column 11.99:1 · Syntax min 4.88:1</text>
+
+  <text x="28" y="92" class="sec" fill="#576266">UI TOKENS</text>
+  <!-- Row 1 Light UI swatches -->
+  <g transform="translate(28, 104)">
+    <rect x="0"   y="0" width="82" height="44" rx="8" fill="#f4f1e8" stroke="#3f5860" stroke-opacity="0.28"/>
+    <text x="0"   y="59" class="lbl" fill="#1b262c">background</text>
+    <text x="0"   y="73" class="hex" fill="#576266">#f4f1e8</text>
+
+    <rect x="92"  y="0" width="82" height="44" rx="8" fill="#eae6db" stroke="#3f5860" stroke-opacity="0.25"/>
+    <text x="92"  y="59" class="lbl" fill="#1b262c">sidebar</text>
+    <text x="92"  y="73" class="hex" fill="#576266">#eae6db</text>
+
+    <rect x="184" y="0" width="82" height="44" rx="8" fill="#faf8f2" stroke="#3f5860" stroke-opacity="0.25"/>
+    <text x="184" y="59" class="lbl" fill="#1b262c">card</text>
+    <text x="184" y="73" class="hex" fill="#576266">#faf8f2eb</text>
+
+    <rect x="276" y="0" width="82" height="44" rx="8" fill="#1b262c"/>
+    <text x="276" y="59" class="lbl" fill="#1b262c">foreground</text>
+    <text x="276" y="73" class="hex" fill="#576266">#1b262c</text>
+
+    <rect x="368" y="0" width="82" height="44" rx="8" fill="#a44030"/>
+    <text x="368" y="59" class="lbl" fill="#1b262c">primary</text>
+    <text x="368" y="73" class="hex" fill="#576266">#a44030</text>
+
+    <rect x="460" y="0" width="74" height="44" rx="8" fill="#175969"/>
+    <text x="460" y="59" class="lbl" fill="#1b262c">code</text>
+    <text x="460" y="73" class="hex" fill="#576266">#175969</text>
+  </g>
+
+  <text x="28" y="212" class="sec" fill="#576266">STATUS AND LINKS</text>
+  <g transform="translate(28, 224)">
+    <rect x="0"   y="0" width="124" height="32" rx="8" fill="#1d5b6f"/>
+    <text x="12"  y="20" class="lbl" fill="#fcfaf5">link  #1d5b6f</text>
+
+    <rect x="136" y="0" width="124" height="32" rx="8" fill="#1c6354"/>
+    <text x="146" y="20" class="lbl" fill="#fcfaf5">ok    #1c6354</text>
+
+    <rect x="272" y="0" width="126" height="32" rx="8" fill="#874f12"/>
+    <text x="282" y="20" class="lbl" fill="#fcfaf5">warn  #874f12</text>
+
+    <rect x="410" y="0" width="124" height="32" rx="8" fill="#a33530"/>
+    <text x="420" y="20" class="lbl" fill="#fcfaf5">error #a33530</text>
+  </g>
+
+  <text x="28" y="294" class="sec" fill="#576266">PRISM SYNTAX</text>
+  <g transform="translate(28, 306)">
+    <rect x="0"   y="0" width="82" height="44" rx="8" fill="#155666"/>
+    <text x="0"   y="59" class="lbl" fill="#1b262c">keyword</text>
+    <text x="0"   y="73" class="hex" fill="#576266">#155666</text>
+
+    <rect x="92"  y="0" width="82" height="44" rx="8" fill="#1b5070"/>
+    <text x="92"  y="59" class="lbl" fill="#1b262c">function</text>
+    <text x="92"  y="73" class="hex" fill="#576266">#1b5070</text>
+
+    <rect x="184" y="0" width="82" height="44" rx="8" fill="#673b64"/>
+    <text x="184" y="59" class="lbl" fill="#1b262c">className</text>
+    <text x="184" y="73" class="hex" fill="#576266">#673b64</text>
+
+    <rect x="276" y="0" width="82" height="44" rx="8" fill="#9e3e2e"/>
+    <text x="276" y="59" class="lbl" fill="#1b262c">string</text>
+    <text x="276" y="73" class="hex" fill="#576266">#9e3e2e</text>
+
+    <rect x="368" y="0" width="82" height="44" rx="8" fill="#854c15"/>
+    <text x="368" y="59" class="lbl" fill="#1b262c">number</text>
+    <text x="368" y="73" class="hex" fill="#576266">#854c15</text>
+
+    <rect x="460" y="0" width="74" height="44" rx="8" fill="#576266"/>
+    <text x="460" y="59" class="lbl" fill="#1b262c">comment</text>
+    <text x="460" y="73" class="hex" fill="#576266">#576266</text>
+  </g>
+
+  <!-- Dark Mode Panel: Moonlit Basalt -->
+  <rect x="610" y="0" width="590" height="430" rx="18" fill="#0d1520" stroke="#94b4d2" stroke-opacity="0.22" stroke-width="1.2"/>
+  <text x="638" y="38" class="h" fill="#e3ebf3">Moonlit Basalt</text>
+  <text x="638" y="57" class="sub" fill="#8498ad">Dark mode · Body 15.23:1 · Frosted column 12.40:1 · Syntax min 5.03:1</text>
+
+  <text x="638" y="92" class="sec" fill="#8498ad">UI TOKENS</text>
+  <g transform="translate(638, 104)">
+    <rect x="0"   y="0" width="82" height="44" rx="8" fill="#0d1520" stroke="#94b4d2" stroke-opacity="0.32"/>
+    <text x="0"   y="59" class="lbl" fill="#e3ebf3">background</text>
+    <text x="0"   y="73" class="hex" fill="#8498ad">#0d1520</text>
+
+    <rect x="92"  y="0" width="82" height="44" rx="8" fill="#091019" stroke="#94b4d2" stroke-opacity="0.28"/>
+    <text x="92"  y="59" class="lbl" fill="#e3ebf3">sidebar</text>
+    <text x="92"  y="73" class="hex" fill="#8498ad">#091019</text>
+
+    <rect x="184" y="0" width="82" height="44" rx="8" fill="#141f2e" stroke="#94b4d2" stroke-opacity="0.28"/>
+    <text x="184" y="59" class="lbl" fill="#e3ebf3">card</text>
+    <text x="184" y="73" class="hex" fill="#8498ad">#141f2eeb</text>
+
+    <rect x="276" y="0" width="82" height="44" rx="8" fill="#e3ebf3"/>
+    <text x="276" y="59" class="lbl" fill="#e3ebf3">foreground</text>
+    <text x="276" y="73" class="hex" fill="#8498ad">#e3ebf3</text>
+
+    <rect x="368" y="0" width="82" height="44" rx="8" fill="#dca162"/>
+    <text x="368" y="59" class="lbl" fill="#e3ebf3">primary</text>
+    <text x="368" y="73" class="hex" fill="#8498ad">#dca162</text>
+
+    <rect x="460" y="0" width="74" height="44" rx="8" fill="#8dc6e6"/>
+    <text x="460" y="59" class="lbl" fill="#e3ebf3">code</text>
+    <text x="460" y="73" class="hex" fill="#8498ad">#8dc6e6</text>
+  </g>
+
+  <text x="638" y="212" class="sec" fill="#8498ad">STATUS AND LINKS</text>
+  <g transform="translate(638, 224)">
+    <rect x="0"   y="0" width="124" height="32" rx="8" fill="#8ac3e8"/>
+    <text x="12"  y="20" class="lbl" fill="#0d1520">link  #8ac3e8</text>
+
+    <rect x="136" y="0" width="124" height="32" rx="8" fill="#76c7b4"/>
+    <text x="146" y="20" class="lbl" fill="#0d1520">ok    #76c7b4</text>
+
+    <rect x="272" y="0" width="126" height="32" rx="8" fill="#e3b270"/>
+    <text x="282" y="20" class="lbl" fill="#0d1520">warn  #e3b270</text>
+
+    <rect x="410" y="0" width="124" height="32" rx="8" fill="#e5897f"/>
+    <text x="420" y="20" class="lbl" fill="#0d1520">error #e5897f</text>
+  </g>
+
+  <text x="638" y="294" class="sec" fill="#8498ad">PRISM SYNTAX</text>
+  <g transform="translate(638, 306)">
+    <rect x="0"   y="0" width="82" height="44" rx="8" fill="#a1b2ed"/>
+    <text x="0"   y="59" class="lbl" fill="#e3ebf3">keyword</text>
+    <text x="0"   y="73" class="hex" fill="#8498ad">#a1b2ed</text>
+
+    <rect x="92"  y="0" width="82" height="44" rx="8" fill="#84c2ec"/>
+    <text x="92"  y="59" class="lbl" fill="#e3ebf3">function</text>
+    <text x="92"  y="73" class="hex" fill="#8498ad">#84c2ec</text>
+
+    <rect x="184" y="0" width="82" height="44" rx="8" fill="#bac6ec"/>
+    <text x="184" y="59" class="lbl" fill="#e3ebf3">className</text>
+    <text x="184" y="73" class="hex" fill="#8498ad">#bac6ec</text>
+
+    <rect x="276" y="0" width="82" height="44" rx="8" fill="#8ecdd6"/>
+    <text x="276" y="59" class="lbl" fill="#e3ebf3">string</text>
+    <text x="276" y="73" class="hex" fill="#8498ad">#8ecdd6</text>
+
+    <rect x="368" y="0" width="82" height="44" rx="8" fill="#e2b476"/>
+    <text x="368" y="59" class="lbl" fill="#e3ebf3">number</text>
+    <text x="368" y="73" class="hex" fill="#8498ad">#e2b476</text>
+
+    <rect x="460" y="0" width="74" height="44" rx="8" fill="#8498ad"/>
+    <text x="460" y="59" class="lbl" fill="#e3ebf3">comment</text>
+    <text x="460" y="73" class="hex" fill="#8498ad">#8498ad</text>
+  </g>
+</svg>
