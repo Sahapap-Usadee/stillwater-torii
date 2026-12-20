@@ -80,6 +80,16 @@ The Chat view layers a stretch-safe frosted SVG backdrop (`chatColumn`) over the
 | :---: | :---: |
 | <img src="docs/preview-chat-light.webp" alt="Stillwater Torii Morning Low Tide Chat view screenshot" width="100%" /> | <img src="docs/preview-chat-dark.webp" alt="Stillwater Torii Moonlit Basalt Chat view screenshot" width="100%" /> |
 
+## Full-scene animated wallpaper
+
+This preview adapts automatically to your GitHub Light or Dark theme.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/home-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/home-light.webp" />
+  <img src="assets/home-light.webp" alt="Stillwater Torii full Home animated wallpaper" width="100%" />
+</picture>
+
 ## Optical water and motion detail
 
 <img src="docs/preview-detail-motion.webp" alt="Animated side-by-side detail of Morning Low Tide and Moonlit Basalt showing flowing hair, swaying feet, concentric ripples, swimming koi wakes, and refracted torii reflections" width="100%" />
