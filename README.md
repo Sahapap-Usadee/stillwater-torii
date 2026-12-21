@@ -11,13 +11,13 @@
 [![Modes: Light + Dark](https://img.shields.io/badge/modes-Light%20%2B%20Dark-1d5b6f.svg)](#theme-previews)
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 
-[Install](#install) · [Theme previews](#theme-previews) · [Motion detail](#optical-water-and-motion-detail) · [Color palette](#color-palette-and-contrast) · [Live toggle MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.0/stillwater-torii-live-toggle.mp4)
+[Install](#install) · [Theme previews](#theme-previews) · [Motion detail](#optical-water-and-motion-detail) · [Color palette](#color-palette-and-contrast) · [Live toggle MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.1/stillwater-torii-live-toggle.mp4)
 
 <br />
 
 <img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii switching between Morning Low Tide (Light) and Moonlit Basalt (Dark) inside Google Antigravity" width="100%" />
 
-*Live recording in Google Antigravity switching between Morning Low Tide (Light) and Moonlit Basalt (Dark). Download the [live toggle MP4 (5.4 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.0/stillwater-torii-live-toggle.mp4) or the [full demo reel MP4 (v2.1.0)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.0/stillwater-torii-demo.mp4) from release v2.1.0.*
+*Live recording in Google Antigravity switching between Morning Low Tide (Light) and Moonlit Basalt (Dark). Download the [live toggle MP4 (5.4 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.1/stillwater-torii-live-toggle.mp4) or the [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.1/stillwater-torii-demo.mp4) from release v2.1.1.*
 
 </div>
 
@@ -86,7 +86,7 @@ The Chat view layers a stretch-safe frosted SVG backdrop (`chatColumn`) over the
 
 Each animated wallpaper is rendered as a mathematically periodic seamless loop and packed below Antigravity's 4 MiB WebP limit:
 
-1. **5K supersampled base artwork.** Both base renders are upscaled 4x to 5376 by 3024 pixels with dual-model Real-ESRGAN (`realesrgan-x4plus-anime` on linework and character hair, `realesrgan-x4plus` on wet stone and river pebbles), color-graded to hold clarity through Antigravity's Home fade mask, and rendered at 16.1 fps for Home and 14.3 fps for Chat.
+1. **5K supersampled base artwork.** Both base renders are upscaled 4x to 5376 by 3024 pixels with dual-model Real-ESRGAN (`realesrgan-x4plus-anime` on linework and character hair, `realesrgan-x4plus` on wet stone and river pebbles), color-graded to hold clarity through Antigravity's Home fade mask, and rendered at 15.2 to 16.1 fps for Home and 14.3 fps for Chat.
 2. **Real optical refraction and synced reflections in WebGL2 GLSL.** A periodic multi-source heightfield combines ambient pool swells, synchronized ripples emitted from the seated figure's toes, buoyant lotus pad bobbing, and trailing Kelvin V-wakes behind each swimming koi. Analytical wave normals refract the underlying pool pixels, while the reflection beneath her feet sways in sync with her toe motion.
 3. **Glide-and-kick koi and Voronoi caustics.** Four painterly koi sprites (Kohaku, Platinum Ogon, Yamabuki Gold, and Taisho Sanke) swim with a periodic kick-and-glide rhythm along curved upper-water paths, casting depth-offset pebble shadows under dual-layer chromatic Voronoi caustics projected across both the riverbed and the backs of the fish.
 4. **Natural eye blink, layered hair breeze, and ambient light.** A hand-matched closed-eyelid layer blends one slow blink per loop while keeping dry stone, kimono sleeves, and obi locked pixel-exact. Free-flowing hair locks are isolated strictly left of the sleeve over a pale-stone clean-plate, Light mode adds subtle drifting cherry petals and dappled morning sunlight (`komorebi`), and Dark mode synchronizes a multi-harmonic stone-lantern candle flicker with its golden water reflection. Dark and Chat loops use pure opaque upper-band `-sharp_yuv` WebP frames to prevent 16 by 16 lossy delta blocks in dark water gradients.
@@ -111,9 +111,9 @@ Every UI seed and all 18 Prism syntax tokens pass WCAG 2.1 AA contrast over the 
 | Asset | View | Resolution | Frames | Frame rate | Size |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | [`assets/home-light.webp`](assets/home-light.webp) | Home (Light) | `1920 x 1080` | 68 | `16.1 fps` | `3.80 MiB` |
-| [`assets/home-dark.webp`](assets/home-dark.webp) | Home (Dark) | `1664 x 936` | 64 | `16.1 fps` | `3.69 MiB` |
-| [`assets/chat-light.webp`](assets/chat-light.webp) | Chat (Light) | `1600 x 900` | 60 | `14.3 fps` | `3.69 MiB` |
-| [`assets/chat-dark.webp`](assets/chat-dark.webp) | Chat (Dark) | `1600 x 900` | 60 | `14.3 fps` | `3.75 MiB` |
+| [`assets/home-dark.webp`](assets/home-dark.webp) | Home (Dark) | `1600 x 900` | 60 | `15.2 fps` | `3.67 MiB` |
+| [`assets/chat-light.webp`](assets/chat-light.webp) | Chat (Light) | `1600 x 900` | 60 | `14.3 fps` | `3.60 MiB` |
+| [`assets/chat-dark.webp`](assets/chat-dark.webp) | Chat (Dark) | `1600 x 900` | 60 | `14.3 fps` | `3.66 MiB` |
 | [`assets/chat-column-light.svg`](assets/chat-column-light.svg) | Chat column (Light) | Vector | Static | Static | `1.7 KiB` |
 | [`assets/chat-column-dark.svg`](assets/chat-column-dark.svg) | Chat column (Dark) | Vector | Static | Static | `1.7 KiB` |
 
