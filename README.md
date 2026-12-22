@@ -11,13 +11,13 @@
 [![Modes: Light + Dark](https://img.shields.io/badge/modes-Light%20%2B%20Dark-1d5b6f.svg)](#theme-previews)
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 
-[Install](#install) · [Theme previews](#theme-previews) · [Motion detail](#optical-water-and-motion-detail) · [Color palette](#color-palette-and-contrast) · [Live toggle MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.2/stillwater-torii-live-toggle.mp4)
+[Install](#install) · [Theme previews](#theme-previews) · [Motion detail](#optical-water-and-motion-detail) · [Color palette](#color-palette-and-contrast) · [Live toggle MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.2.0/stillwater-torii-live-toggle.mp4)
 
 <br />
 
 <img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii switching between Morning Low Tide (Light) and Moonlit Basalt (Dark) inside Google Antigravity" width="100%" />
 
-*Live recording in Google Antigravity switching between Morning Low Tide (Light) and Moonlit Basalt (Dark). Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.2/stillwater-torii-live-toggle.mp4) or the [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.1.2/stillwater-torii-demo.mp4) from release v2.1.2.*
+*Live recording in Google Antigravity switching between Morning Low Tide (Light) and Moonlit Basalt (Dark). Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.2.0/stillwater-torii-live-toggle.mp4) or the [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.2.0/stillwater-torii-demo.mp4) from release v2.2.0.*
 
 </div>
 
@@ -74,7 +74,7 @@ The Home view displays the animated shallow water scene in the upper half and fa
 
 ### Chat view and Prism syntax colors
 
-The Chat view layers a stretch-safe frosted SVG backdrop (`chatColumn`) over the calm animated pool so assistant prose, inline code, status badges, and fenced code blocks keep high contrast while upper-edge ripples and koi remain softly visible in the margins.
+The Chat view layers a stretch-safe animated frosted SVG backdrop (`chatColumn`) over the calm animated pool so assistant prose, inline code, status badges, and fenced code blocks keep high contrast while an animated shrine seal, soft bottom composer aura, and rising petals or fireflies animate cleanly along the reading column bounds (honoring `prefers-reduced-motion`).
 
 | Morning Low Tide (Light) | Moonlit Basalt (Dark) |
 | :---: | :---: |
@@ -114,8 +114,8 @@ Every UI seed and all 18 Prism syntax tokens pass WCAG 2.1 AA contrast over the 
 | [`assets/home-dark.webp`](assets/home-dark.webp) | Home (Dark) | `1600 x 900` | 60 | `15.2 fps` | `3.64 MiB` |
 | [`assets/chat-light.webp`](assets/chat-light.webp) | Chat (Light) | `1600 x 900` | 60 | `14.3 fps` | `3.60 MiB` |
 | [`assets/chat-dark.webp`](assets/chat-dark.webp) | Chat (Dark) | `1600 x 900` | 60 | `14.3 fps` | `3.65 MiB` |
-| [`assets/chat-column-light.svg`](assets/chat-column-light.svg) | Chat column (Light) | Vector | Static | Static | `1.7 KiB` |
-| [`assets/chat-column-dark.svg`](assets/chat-column-dark.svg) | Chat column (Dark) | Vector | Static | Static | `1.7 KiB` |
+| [`assets/chat-column-light.svg`](assets/chat-column-light.svg) | Chat column (Light) | Vector | CSS animated | Native | `6.9 KiB` |
+| [`assets/chat-column-dark.svg`](assets/chat-column-dark.svg) | Chat column (Dark) | Vector | CSS animated | Native | `6.9 KiB` |
 
 <details>
 <summary><strong>Bundle layout</strong></summary>

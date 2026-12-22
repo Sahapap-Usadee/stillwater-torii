@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="colFrosted" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#0d1520" stop-opacity="0"/>
@@ -19,12 +19,118 @@
     </mask>
     <linearGradient id="hairlineFade" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#94b4d2" stop-opacity="0"/>
-      <stop offset="8%" stop-color="#94b4d2" stop-opacity="0.10"/>
-      <stop offset="92%" stop-color="#94b4d2" stop-opacity="0.10"/>
+      <stop offset="8%" stop-color="#94b4d2" stop-opacity="0.12"/>
+      <stop offset="92%" stop-color="#94b4d2" stop-opacity="0.12"/>
       <stop offset="100%" stop-color="#94b4d2" stop-opacity="0"/>
     </linearGradient>
+    <radialGradient id="composerAura" cx="50%" cy="100%" r="56%" fx="50%" fy="98%">
+      <stop offset="0%" stop-color="#dca162" stop-opacity="0.17"/>
+      <stop offset="46%" stop-color="#8dc6e6" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#0d1520" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fireflyGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff4be" stop-opacity="0.94"/>
+      <stop offset="45%" stop-color="#dca162" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#dca162" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moonMote" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e8f5ff" stop-opacity="0.84"/>
+      <stop offset="50%" stop-color="#8dc6e6" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#8dc6e6" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .aura-breathe { animation: auraBreathe 7.8s ease-in-out infinite; }
+      .rip-a { animation: rippleExpand 8s ease-out infinite; transform-origin: 734px 44px; }
+      .rip-b { animation: rippleExpand 8s ease-out -4s infinite; transform-origin: 734px 44px; }
+      .moon-glow { animation: moonPulse 6.5s ease-in-out infinite; }
+      .ff-tall { animation: floatTall 15s ease-in-out infinite; }
+      .ff-mid  { animation: floatMid 11.5s ease-in-out infinite; }
+      .ff-low  { animation: floatLow 8.8s ease-in-out infinite; }
+
+      @keyframes auraBreathe {
+        0%, 100% { opacity: 0.70; }
+        50% { opacity: 1; }
+      }
+      @keyframes rippleExpand {
+        0%   { transform: scale(0.45); opacity: 0.50; }
+        70%  { opacity: 0.14; }
+        100% { transform: scale(1.50); opacity: 0; }
+      }
+      @keyframes moonPulse {
+        0%, 100% { opacity: 0.74; }
+        50% { opacity: 1; }
+      }
+      @keyframes floatTall {
+        0%   { transform: translate(0px, 26px); opacity: 0; }
+        18%  { opacity: 0.82; }
+        78%  { opacity: 0.42; }
+        100% { transform: translate(18px, -215px); opacity: 0; }
+      }
+      @keyframes floatMid {
+        0%   { transform: translate(0px, 22px); opacity: 0; }
+        20%  { opacity: 0.76; }
+        76%  { opacity: 0.36; }
+        100% { transform: translate(-16px, -158px); opacity: 0; }
+      }
+      @keyframes floatLow {
+        0%   { transform: translate(0px, 18px); opacity: 0; }
+        24%  { opacity: 0.70; }
+        74%  { opacity: 0.30; }
+        100% { transform: translate(12px, -104px); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .aura-breathe, .rip-a, .rip-b, .moon-glow, .ff-tall, .ff-mid, .ff-low { animation: none; }
+        .rip-b { opacity: 0; }
+      }
+    </style>
   </defs>
-  <rect x="0" y="0" width="1000" height="1000" fill="url(#colFrosted)" mask="url(#topPeekMask)"/>
-  <rect x="34" y="0" width="1.2" height="1000" fill="url(#hairlineFade)"/>
-  <rect x="964.8" y="0" width="1.2" height="1000" fill="url(#hairlineFade)"/>
+
+  <!-- 1. Full-bleed edge-pinned frosted reading veil (WCAG AA 12.40:1+) -->
+  <svg width="100%" height="100%" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+    <rect x="0" y="0" width="1000" height="1000" fill="url(#colFrosted)" mask="url(#topPeekMask)"/>
+    <rect x="34" y="0" width="1.2" height="1000" fill="url(#hairlineFade)"/>
+    <rect x="964.8" y="0" width="1.2" height="1000" fill="url(#hairlineFade)"/>
+  </svg>
+
+  <!-- 2. Aspect-preserving Top-Right Moonlit Seal (0% stretch at any pane width) -->
+  <svg width="100%" height="100%" viewBox="0 0 900 900" preserveAspectRatio="xMaxYMin meet">
+    <circle class="rip-a" cx="734" cy="44" r="18" fill="none" stroke="#8dc6e6" stroke-opacity="0.34" stroke-width="1"/>
+    <circle class="rip-b" cx="734" cy="44" r="18" fill="none" stroke="#dca162" stroke-opacity="0.24" stroke-width="0.9"/>
+    <g class="moon-glow">
+      <path d="M731 35 A9 9 0 1 0 741 48 A7.2 7.2 0 1 1 731 35 Z" fill="#dca162" fill-opacity="0.85"/>
+      <circle cx="742" cy="39" r="1.5" fill="#8dc6e6" fill-opacity="0.85"/>
+    </g>
+    <text x="764" y="41" fill="#dca162" fill-opacity="0.64" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1.6">STILLWATER</text>
+    <text x="764" y="53" fill="#8dc6e6" fill-opacity="0.48" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.8" letter-spacing="1.2">MOONLIT</text>
+  </svg>
+
+  <!-- 3. Aspect-preserving Bottom Composer Lantern Aura & Rising Fireflies -->
+  <svg width="100%" height="100%" viewBox="0 0 900 900" preserveAspectRatio="xMidYMax meet">
+    <ellipse class="aura-breathe" cx="450" cy="876" rx="420" ry="118" fill="url(#composerAura)"/>
+
+    <g class="ff-tall" style="animation-duration:15.6s;animation-delay:-2.2s">
+      <circle cx="118" cy="846" r="6.2" fill="url(#fireflyGlow)"/>
+    </g>
+    <g class="ff-mid" style="animation-duration:11.8s;animation-delay:-6.4s">
+      <circle cx="216" cy="852" r="4.8" fill="url(#moonMote)"/>
+    </g>
+    <g class="ff-low" style="animation-duration:9.1s;animation-delay:-1.4s">
+      <circle cx="312" cy="858" r="5.2" fill="url(#fireflyGlow)"/>
+    </g>
+    <g class="ff-mid" style="animation-duration:12.6s;animation-delay:-8.5s">
+      <circle cx="412" cy="854" r="4.5" fill="url(#moonMote)"/>
+    </g>
+    <g class="ff-low" style="animation-duration:8.6s;animation-delay:-4.1s">
+      <circle cx="522" cy="856" r="5.6" fill="url(#fireflyGlow)"/>
+    </g>
+    <g class="ff-tall" style="animation-duration:14.8s;animation-delay:-10.2s">
+      <circle cx="634" cy="844" r="6.0" fill="url(#fireflyGlow)"/>
+    </g>
+    <g class="ff-mid" style="animation-duration:11.2s;animation-delay:-3.7s">
+      <circle cx="728" cy="850" r="4.6" fill="url(#moonMote)"/>
+    </g>
+    <g class="ff-low" style="animation-duration:9.4s;animation-delay:-6.9s">
+      <circle cx="804" cy="854" r="5.4" fill="url(#fireflyGlow)"/>
+    </g>
+  </svg>
 </svg>
