@@ -1,0 +1,62 @@
+{
+  "id": "stillwater-torii-rain-light",
+  "label": "Stillwater Torii (Rainy Shrine)",
+  "mode": "light",
+  "seeds": {
+    "background": "#edf2f2",
+    "foreground": "#17252c",
+    "primary": "#185a6c",
+    "primaryForeground": "#f7fbfb",
+    "codeForeground": "#145464",
+    "sidebar": "#e2e9ea",
+    "card": "#f6fafaeb",
+    "homeGlow": "#7fb7c438",
+    "border": "#2a4e5c20",
+    "cardBorder": "#2a4e5c2e",
+    "link": "#185a6c",
+    "success": "#1a6252",
+    "warning": "#864e12",
+    "error": "#a33530",
+    "sidebarStrong": "#d7e1e2",
+    "cardStrong": "#fafdfd",
+    "borderStrong": "#2444503c",
+    "cardBorderStrong": "#2444504c"
+  },
+  "syntax": {
+    "comment": "#516167",
+    "punctuation": "#3f525c",
+    "property": "#185769",
+    "deleted": "#a33530",
+    "inserted": "#1a6252",
+    "tag": "#683c66",
+    "constant": "#6e3e6a",
+    "number": "#844b14",
+    "string": "#9c3e2e",
+    "attrName": "#663f66",
+    "builtin": "#145968",
+    "operator": "#344e5d",
+    "variable": "#17252c",
+    "attrValue": "#943e2f",
+    "keyword": "#145364",
+    "function": "#194d6e",
+    "className": "#643a64",
+    "regex": "#804718"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/home-rain-light.webp",
+      "rendering": "auto",
+      "opacity": 1
+    },
+    "chat": {
+      "src": "assets/chat-light.webp",
+      "rendering": "auto",
+      "opacity": 0.90
+    },
+    "chatColumn": {
+      "src": "assets/chat-column-rain-light.svg",
+      "rendering": "auto",
+      "opacity": 1
+    }
+  }
+}

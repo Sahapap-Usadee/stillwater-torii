@@ -40,9 +40,11 @@
     </radialGradient>
     <style>
       .aura-breathe { animation: auraBreathe 7.8s ease-in-out infinite; }
-      .rip-a { animation: rippleExpand 8s ease-out infinite; transform-origin: 734px 44px; }
-      .rip-b { animation: rippleExpand 8s ease-out -4s infinite; transform-origin: 734px 44px; }
+      .rip-a { animation: rippleExpand 8s ease-out infinite; transform-origin: 716px 44px; }
+      .rip-b { animation: rippleExpand 8s ease-out -4s infinite; transform-origin: 716px 44px; }
       .moon-glow { animation: moonPulse 6.5s ease-in-out infinite; }
+      .furin-sway { animation: furinSway 7.2s ease-in-out infinite; transform-origin: 856px 24px; }
+      .furin-tail { animation: furinTail 7.2s ease-in-out -0.6s infinite; transform-origin: 856px 49px; }
       .ff-tall { animation: floatTall 15s ease-in-out infinite; }
       .ff-mid  { animation: floatMid 11.5s ease-in-out infinite; }
       .ff-low  { animation: floatLow 8.8s ease-in-out infinite; }
@@ -59,6 +61,14 @@
       @keyframes moonPulse {
         0%, 100% { opacity: 0.74; }
         50% { opacity: 1; }
+      }
+      @keyframes furinSway {
+        0%, 100% { transform: rotate(-4deg); }
+        50%      { transform: rotate(5deg); }
+      }
+      @keyframes furinTail {
+        0%, 100% { transform: rotate(-6.5deg); }
+        50%      { transform: rotate(7.5deg); }
       }
       @keyframes floatTall {
         0%   { transform: translate(0px, 26px); opacity: 0; }
@@ -79,7 +89,7 @@
         100% { transform: translate(12px, -104px); opacity: 0; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .aura-breathe, .rip-a, .rip-b, .moon-glow, .ff-tall, .ff-mid, .ff-low { animation: none; }
+        .aura-breathe, .rip-a, .rip-b, .moon-glow, .furin-sway, .furin-tail, .ff-tall, .ff-mid, .ff-low { animation: none; }
         .rip-b { opacity: 0; }
       }
     </style>
@@ -92,22 +102,51 @@
     <rect x="964.8" y="0" width="1.2" height="1000" fill="url(#hairlineFade)"/>
   </svg>
 
-  <!-- 2. Aspect-preserving Top-Right Moonlit Seal (0% stretch at any pane width) -->
-  <svg width="100%" height="100%" viewBox="0 0 900 900" preserveAspectRatio="xMaxYMin meet">
-    <circle class="rip-a" cx="734" cy="44" r="18" fill="none" stroke="#8dc6e6" stroke-opacity="0.34" stroke-width="1"/>
-    <circle class="rip-b" cx="734" cy="44" r="18" fill="none" stroke="#dca162" stroke-opacity="0.24" stroke-width="0.9"/>
-    <g class="moon-glow">
-      <path d="M731 35 A9 9 0 1 0 741 48 A7.2 7.2 0 1 1 731 35 Z" fill="#dca162" fill-opacity="0.85"/>
-      <circle cx="742" cy="39" r="1.5" fill="#8dc6e6" fill-opacity="0.85"/>
+  <!-- 2. Aspect-preserving Top-Left Seigaiha Moonlit Corner Accent -->
+  <svg width="100%" height="100%" viewBox="0 0 900 900" preserveAspectRatio="xMinYMin meet">
+    <g fill="none" stroke="#8dc6e6" stroke-opacity="0.18" stroke-width="1">
+      <path d="M40 52 A16 16 0 0 1 56 36"/>
+      <path d="M40 60 A24 24 0 0 1 64 36"/>
+      <path d="M40 68 A32 32 0 0 1 72 36"/>
     </g>
-    <text x="764" y="41" fill="#dca162" fill-opacity="0.64" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1.6">STILLWATER</text>
-    <text x="764" y="53" fill="#8dc6e6" fill-opacity="0.48" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.8" letter-spacing="1.2">MOONLIT</text>
+    <path d="M40 36 H54 M40 36 V50" fill="none" stroke="#dca162" stroke-opacity="0.40" stroke-width="1.2" stroke-linecap="round"/>
   </svg>
 
-  <!-- 3. Aspect-preserving Bottom Composer Lantern Aura & Rising Fireflies -->
+  <!-- 3. Aspect-preserving Top-Right Moonlit Seal + Swaying Glass Furin Chime -->
+  <svg width="100%" height="100%" viewBox="0 0 900 900" preserveAspectRatio="xMaxYMin meet">
+    <circle class="rip-a" cx="716" cy="44" r="17" fill="none" stroke="#8dc6e6" stroke-opacity="0.34" stroke-width="1"/>
+    <circle class="rip-b" cx="716" cy="44" r="17" fill="none" stroke="#dca162" stroke-opacity="0.24" stroke-width="0.9"/>
+    <g class="moon-glow">
+      <path d="M713 35 A9 9 0 1 0 723 48 A7.2 7.2 0 1 1 713 35 Z" fill="#dca162" fill-opacity="0.85"/>
+      <circle cx="724" cy="39" r="1.5" fill="#8dc6e6" fill-opacity="0.85"/>
+    </g>
+    <text x="744" y="41" fill="#dca162" fill-opacity="0.64" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1.5">STILLWATER</text>
+    <text x="744" y="53" fill="#8dc6e6" fill-opacity="0.48" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.8" letter-spacing="1.1">MOONLIT</text>
+
+    <!-- Delicate swaying glass Furin wind chime -->
+    <g class="furin-sway" opacity="0.58">
+      <line x1="856" y1="24" x2="856" y2="33" stroke="#8dc6e6" stroke-width="1"/>
+      <path d="M848 44 A8 8 0 1 1 864 44 Z" fill="#8dc6e6" fill-opacity="0.14" stroke="#8dc6e6" stroke-width="1.1"/>
+      <circle cx="856" cy="46.5" r="1.6" fill="#dca162"/>
+      <g class="furin-tail">
+        <line x1="856" y1="48" x2="856" y2="54" stroke="#8dc6e6" stroke-width="0.9"/>
+        <rect x="853" y="54" width="6" height="18" rx="1" fill="#dca162" fill-opacity="0.24" stroke="#dca162" stroke-opacity="0.68" stroke-width="0.8"/>
+      </g>
+    </g>
+  </svg>
+
+  <!-- 4. Aspect-preserving Bottom-Right Moonlit Lantern Hanko Stamp (静水) -->
+  <svg width="100%" height="100%" viewBox="0 0 900 900" preserveAspectRatio="xMaxYMax meet">
+    <g transform="translate(860, 828)" opacity="0.46">
+      <rect x="0" y="0" width="22" height="40" rx="3.5" fill="none" stroke="#dca162" stroke-width="1.2"/>
+      <text x="11" y="16" text-anchor="middle" fill="#dca162" font-family="Hiragino Mincho ProN, YuMincho, serif" font-size="11.5" font-weight="600">静</text>
+      <text x="11" y="32" text-anchor="middle" fill="#dca162" font-family="Hiragino Mincho ProN, YuMincho, serif" font-size="11.5" font-weight="600">水</text>
+    </g>
+  </svg>
+
+  <!-- 5. Aspect-preserving Bottom Composer Lantern Aura & Rising Fireflies -->
   <svg width="100%" height="100%" viewBox="0 0 900 900" preserveAspectRatio="xMidYMax meet">
     <ellipse class="aura-breathe" cx="450" cy="876" rx="420" ry="118" fill="url(#composerAura)"/>
-
     <g class="ff-tall" style="animation-duration:15.6s;animation-delay:-2.2s">
       <circle cx="118" cy="846" r="6.2" fill="url(#fireflyGlow)"/>
     </g>
