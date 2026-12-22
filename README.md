@@ -11,13 +11,13 @@
 [![Presets: 3 Paired Modes](https://img.shields.io/badge/presets-3%20Paired%20Modes-1d5b6f.svg)](#included-presets)
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 
-[Install](#install) · [Presets](#included-presets) · [Theme previews](#theme-previews) · [Motion detail](#optical-water-and-motion-detail) · [Color palette](#color-palette-and-contrast) · [Live toggle MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.3.0/stillwater-torii-live-toggle.mp4)
+[Install](#install) · [Presets](#included-presets) · [Theme previews](#theme-previews) · [Rainy Shrine](#rainy-shrine-preset) · [Companion plugin](#companion-plugin-stillwater-sanctuary) · [Live toggle MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.3.1/stillwater-torii-live-toggle.mp4)
 
 <br />
 
 <img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii switching between Morning Low Tide (Light) and Moonlit Basalt (Dark) inside Google Antigravity" width="100%" />
 
-*Live recording in Google Antigravity switching between Morning Low Tide (Light) and Moonlit Basalt (Dark). Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.3.0/stillwater-torii-live-toggle.mp4) or the [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.3.0/stillwater-torii-demo.mp4) from release v2.3.0.*
+*Live recording in Google Antigravity switching between Morning Low Tide (Light) and Moonlit Basalt (Dark). Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.3.1/stillwater-torii-live-toggle.mp4) or the [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v2.3.1/stillwater-torii-demo.mp4) from release v2.3.1.*
 
 </div>
 
@@ -89,6 +89,24 @@ The Chat view uses dedicated reframed 1080p `18.2 fps` backgrounds so the left m
 | Morning Low Tide (Light) | Moonlit Basalt (Dark) |
 | :---: | :---: |
 | <img src="docs/preview-chat-light.webp" alt="Stillwater Torii Morning Low Tide Chat view screenshot" width="100%" /> | <img src="docs/preview-chat-dark.webp" alt="Stillwater Torii Moonlit Basalt Chat view screenshot" width="100%" /> |
+
+### Rainy Shrine preset
+
+<img src="docs/preview-rainy-shrine.webp" alt="Animated side-by-side preview of Stillwater Torii Rainy Shrine preset in Morning Drizzle Light and Moonlit Rain Dark" width="100%" />
+
+Both Rainy Shrine modes render 14 strictly periodic concentric raindrop rings directly inside the WebGL2 water heightfield so every droplet refracts real submerged pebbles, koi, and torii reflections under fine slanted rain streaks and misty grading.
+
+## Companion plugin: Stillwater Sanctuary
+
+Pair Stillwater Torii with [**Stillwater Sanctuary**](https://github.com/Sahapap-Usadee/stillwater-sanctuary), the official interactive companion plugin featuring a live interactive Side Pane pond, zero-token Antigravity lifecycle hooks, a Shallow-Water Context Vessel, an offline Web Audio Zen mixer, an Incense Focus Timer, and a native macOS Swift **Dynamic Sanctuary Overlay** (morphing Liquid-Glass Pill, Command Drawer with Quick Prompt Buffer, and Compact Jewels).
+
+<a href="https://github.com/Sahapap-Usadee/stillwater-sanctuary">
+  <img src="docs/hero-sanctuary.webp" alt="Stillwater Sanctuary interactive Side Pane and macOS native Dynamic Sanctuary Floating Overlay" width="100%" />
+</a>
+
+```bash
+agy plugin install https://github.com/Sahapap-Usadee/stillwater-sanctuary
+```
 
 ## Optical water and motion detail
 
@@ -171,11 +189,13 @@ stillwater-torii/
 │   └── chat-column-still-dark.svg
 └── docs/
     ├── preview-toggle-demo.webp
+    ├── preview-rainy-shrine.webp
     ├── preview-detail-motion.webp
     ├── preview-home-light.webp
     ├── preview-home-dark.webp
     ├── preview-chat-light.webp
     ├── preview-chat-dark.webp
+    ├── hero-sanctuary.webp
     └── palette-card.svg
 ```
 
