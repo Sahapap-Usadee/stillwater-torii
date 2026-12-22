@@ -1,13 +1,18 @@
 {
   "name": "stillwater-torii",
   "displayName": "Stillwater Torii",
-  "description": "Paired Light (Morning Low Tide) and Dark (Moonlit Basalt) seaside shrine reflecting-pool themes for Google Antigravity with 5K-supersampled WebGL2 optical water Animated WebPs, swaying foot ripples, trailing koi wakes, and WCAG AA frosted chat columns.",
-  "version": "2.3.1",
+  "description": "Paired Light (Morning Low Tide) and Dark (Moonlit Basalt) seaside shrine theme suite for Google Antigravity, with animated 1080p Home and reframed Chat wallpapers, WCAG AA Prism syntax, an interactive Side Pane koi pond with zero-token lifecycle hooks, and a native macOS floating Dynamic Sanctuary companion.",
+  "version": "3.0.0",
   "author": {
     "name": "Sahapap Usadee",
     "url": "https://github.com/Sahapap-Usadee"
   },
   "homepage": "https://github.com/Sahapap-Usadee/stillwater-torii",
   "repository": "https://github.com/Sahapap-Usadee/stillwater-torii",
-  "logo": "assets/logo.svg"
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the Stillwater Sanctuary side panel",
+    "Switch between Stillwater Torii Light and Dark modes",
+    "Start a 25-minute focus timer with coastal tide ambience in Stillwater Sanctuary"
+  ]
 }

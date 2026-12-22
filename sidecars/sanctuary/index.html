@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stillwater Torii · Sanctuary</title>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/preload.js"></script>
+</head>
+<body>
+  <main class="sanctuary">
+    <!-- Top Living Pond Stage -->
+    <section class="pond-card" aria-label="Interactive Stillwater Pond">
+      <canvas id="pond-canvas" class="pond-canvas" aria-label="Interactive shallow water koi pond. Click to drop food for the koi."></canvas>
+
+      <div class="pond-overlay pond-top">
+        <div class="status-pill" id="status-pill" data-state="idle" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-label">Stillwater · Idle</span>
+        </div>
+        <button id="weather-btn" class="glass-pill" type="button" title="Toggle pond Light or Dark mode">
+          <span id="weather-label">Auto</span>
+        </button>
+      </div>
+
+      <!-- Quiet Zen Whisper Bubble (optional, auto-fades, click to dismiss) -->
+      <button id="whisper-bubble" class="whisper-bubble" type="button" hidden title="Dismiss whisper">
+        <span id="whisper-text"></span>
+      </button>
+
+      <div class="pond-overlay pond-bottom">
+        <span id="pond-hint" class="pond-hint">Tap maiden or feed koi</span>
+        <div class="pond-quick-actions">
+          <button id="btn-desktop-quick" class="icon-pill" type="button" aria-pressed="false" title="Toggle Floating Desktop Companion">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="10" rx="2"/>
+              <path d="M7 17h6M10 14v3"/>
+            </svg>
+          </button>
+          <button id="btn-maiden" class="icon-pill" type="button" aria-pressed="true" title="Show or hide Shrine Maiden">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="10" cy="6.2" r="2.7"/>
+              <path d="M5.2 16c.6-3 2.5-4.8 4.8-4.8s4.2 1.8 4.8 4.8"/>
+            </svg>
+          </button>
+          <button id="btn-lantern" class="icon-pill" type="button" aria-pressed="true" title="Toggle stone lantern glow">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 7h10l-1-3H6L5 7Z"/>
+              <rect x="6.5" y="7" width="7" height="6" rx="1"/>
+              <path d="M5 13h10M7.5 13v3.5M12.5 13v3.5"/>
+            </svg>
+          </button>
+          <button id="btn-sound-quick" class="icon-pill" type="button" aria-pressed="false" title="Toggle ambient soundscape">
+            <svg id="icon-sound-off" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 8h3l4-3.5v11l-4-3.5h-3V8Z"/>
+              <path d="M13.5 8l3 4m0-4l-3 4"/>
+            </svg>
+            <svg id="icon-sound-on" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M3.5 8h3l4-3.5v11l-4-3.5h-3V8Z"/>
+              <path d="M13.2 7.5a3.5 3.5 0 0 1 0 5M15.4 5.5a6.5 6.5 0 0 1 0 9"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean Minimal Dock Navigation -->
+    <nav class="dock-nav" role="tablist" aria-label="Sanctuary panels">
+      <button class="dock-tab is-active" role="tab" aria-selected="true" data-tab="tide" type="button">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3.2C7.4 7 5 9.6 5 12.2a5 5 0 0 0 10 0C15 9.6 12.6 7 10 3.2Z"/>
+          <path d="M7.8 12.5a2.4 2.4 0 0 0 2.2 1.8"/>
+        </svg>
+        <span>Tide</span>
+      </button>
+      <button class="dock-tab" role="tab" aria-selected="false" data-tab="sound" type="button">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5c1.5-2 3-2 4.5 0s3 2 4.5 0 3-2 4.5 0"/>
+          <path d="M3 14.5c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0" opacity="0.6"/>
+          <path d="M6 6.5c1.2-1.2 2.4-1.2 3.6 0s2.4 1.2 3.6 0" opacity="0.6"/>
+        </svg>
+        <span>Sound</span>
+      </button>
+      <button class="dock-tab" role="tab" aria-selected="false" data-tab="focus" type="button">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10" cy="11" r="6"/>
+          <path d="M10 8v3.2l2.2 1.3M8 3h4"/>
+        </svg>
+        <span>Focus</span>
+      </button>
+      <button class="dock-tab" role="tab" aria-selected="false" data-tab="pond" type="button">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6.5h12M5.5 9.5h9M6.5 6.5v9M13.5 6.5v9"/>
+        </svg>
+        <span>Shrine</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: TIDE (Shallow-Water Context Vessel + Live Activity) -->
+    <section class="tab-panel is-active" data-panel="tide" role="tabpanel">
+      <div class="card vessel-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Context Vessel</h2>
+            <p class="card-sub" id="ctx-model">Antigravity · 0 token overhead</p>
+          </div>
+          <span class="badge-mono" id="ctx-pct">0.0%</span>
+        </div>
+
+        <div class="vessel-row">
+          <!-- Translucent Shallow-Water Context Basin -->
+          <div class="vessel-graphic" aria-hidden="true">
+            <svg viewBox="0 0 88 96" width="88" height="96">
+              <defs>
+                <clipPath id="vessel-clip">
+                  <rect x="8" y="8" width="72" height="80" rx="18"/>
+                </clipPath>
+                <linearGradient id="vessel-water" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="var(--water-top)"/>
+                  <stop offset="100%" stop-color="var(--water-deep)"/>
+                </linearGradient>
+              </defs>
+              <rect x="8" y="8" width="72" height="80" rx="18" fill="var(--inset)" stroke="var(--line)" stroke-width="1.5"/>
+              <g clip-path="url(#vessel-clip)">
+                <path id="vessel-wave-back" fill="var(--water-shimmer)" opacity="0.45" d="M0 88 L88 88 L88 96 L0 96 Z"/>
+                <path id="vessel-wave-front" fill="url(#vessel-water)" d="M0 88 L88 88 L88 96 L0 96 Z"/>
+              </g>
+              <line x1="16" y1="28" x2="24" y2="28" stroke="var(--line)" stroke-width="1"/>
+              <line x1="16" y1="48" x2="28" y2="48" stroke="var(--line)" stroke-width="1"/>
+              <line x1="16" y1="68" x2="24" y2="68" stroke="var(--line)" stroke-width="1"/>
+              <rect x="8" y="8" width="72" height="80" rx="18" fill="none" stroke="var(--line-strong)" stroke-width="1.2"/>
+            </svg>
+          </div>
+
+          <div class="vessel-metrics">
+            <div class="metric-line">
+              <span class="metric-k">Window</span>
+              <span class="metric-v mono" id="ctx-tokens">0 / 512k</span>
+            </div>
+            <div class="metric-line">
+              <span class="metric-k">Cache hit</span>
+              <span class="metric-v mono" id="ctx-cache">—</span>
+            </div>
+            <div class="metric-line">
+              <span class="metric-k">Turns · Tools</span>
+              <span class="metric-v mono" id="ctx-turns">0 · 0</span>
+            </div>
+            <div class="metric-line">
+              <span class="metric-k">Free headroom</span>
+              <span class="metric-v mono" id="ctx-free">512k</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card activity-card">
+        <div class="card-head">
+          <h2 class="card-title">Live Flow</h2>
+          <span class="pill-subtle" id="hook-badge">Hooks ready</span>
+        </div>
+        <ul class="activity-list" id="activity-list">
+          <li class="activity-empty">Pond responds automatically as Antigravity thinks, reads, codes, and finishes.</li>
+        </ul>
+        <div class="preview-strip">
+          <button class="chip-btn" data-preview="thinking" type="button">Reflect</button>
+          <button class="chip-btn" data-preview="coding" type="button">Craft</button>
+          <button class="chip-btn" data-preview="done" type="button">Complete</button>
+          <button class="chip-btn" id="btn-pat-chip" type="button">Pat</button>
+          <button class="chip-btn" id="btn-feed-chip" type="button">Feed</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SOUND (Offline Web Audio Zen Mixer) -->
+    <section class="tab-panel" data-panel="sound" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Ambient Soundscape</h2>
+            <p class="card-sub">Procedural Web Audio · 100% offline</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="sound-master-toggle">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <div class="mixer-list">
+          <label class="mixer-row">
+            <span class="mixer-label">Shallow Tide</span>
+            <input type="range" min="0" max="100" value="44" data-vol="tide">
+            <span class="mixer-val mono" data-vol-val="tide">44%</span>
+          </label>
+          <label class="mixer-row">
+            <span class="mixer-label">Shrine Wind Chime</span>
+            <input type="range" min="0" max="100" value="36" data-vol="chime">
+            <span class="mixer-val mono" data-vol-val="chime">36%</span>
+          </label>
+          <label class="mixer-row">
+            <span class="mixer-label">Completion Bamboo</span>
+            <input type="range" min="0" max="100" value="55" data-vol="complete">
+            <span class="mixer-val mono" data-vol-val="complete">55%</span>
+          </label>
+        </div>
+
+        <div class="row-actions">
+          <button class="ghost-btn" id="btn-test-chime" type="button">Ring Furin Chime</button>
+          <button class="ghost-btn" id="btn-test-bamboo" type="button">Play Bamboo Knock</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FOCUS (Incense Deep-Work Timer) -->
+    <section class="tab-panel" data-panel="focus" role="tabpanel" hidden>
+      <div class="card focus-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Focus Timer</h2>
+            <p class="card-sub">Quiet deep-work incense timer with bamboo chime</p>
+          </div>
+          <span class="badge-mono" id="focus-status">Ready</span>
+        </div>
+
+        <div class="incense-stage">
+          <svg class="incense-svg" viewBox="0 0 260 54" width="100%" height="54" aria-hidden="true">
+            <!-- Stone ceramic incense dish -->
+            <rect x="12" y="34" width="236" height="10" rx="5" fill="var(--inset)" stroke="var(--line)" stroke-width="1.2"/>
+            <!-- Unburned bamboo base holder -->
+            <rect x="18" y="29" width="22" height="5" rx="2.5" fill="var(--accent-warm)"/>
+            <!-- Remaining incense stick -->
+            <line id="incense-stick" x1="40" y1="31.5" x2="226" y2="31.5" stroke="var(--incense-body)" stroke-width="3.6" stroke-linecap="round"/>
+            <!-- Glowing ember tip -->
+            <circle id="incense-ember" cx="226" cy="31.5" r="3.4" fill="#ef6b3b"/>
+            <circle id="incense-halo" cx="226" cy="31.5" r="7.5" fill="#f6a84b" opacity="0.32"/>
+            <!-- Soft smoke wisp -->
+            <path id="incense-smoke" d="M226 27 Q231 19 224 12 T228 2" fill="none" stroke="var(--ink-muted)" stroke-width="1.4" stroke-linecap="round" opacity="0"/>
+          </svg>
+          <div class="focus-clock mono" id="focus-clock">25:00</div>
+        </div>
+
+        <div class="focus-presets">
+          <button class="chip-btn" data-mins="15" type="button">15m</button>
+          <button class="chip-btn is-selected" data-mins="25" type="button">25m</button>
+          <button class="chip-btn" data-mins="50" type="button">50m</button>
+        </div>
+
+        <div class="row-actions">
+          <button class="primary-btn" id="btn-focus-toggle" type="button">Start Focus</button>
+          <button class="ghost-btn" id="btn-focus-reset" type="button">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SHRINE (Quiet Progression & Preferences) -->
+    <section class="tab-panel" data-panel="pond" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Sanctuary Stillness</h2>
+            <p class="card-sub">Quiet milestones unlock pond visitors</p>
+          </div>
+          <span class="pill-subtle">v3.0.0</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-num mono" id="stat-sessions">0</span>
+            <span class="stat-lbl">Turns</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num mono" id="stat-fed">0</span>
+            <span class="stat-lbl">Koi Fed</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num mono" id="stat-pats">0</span>
+            <span class="stat-lbl">Serenity</span>
+          </div>
+        </div>
+
+        <div class="visitors-list" id="visitors-list">
+          <div class="visitor-row is-unlocked">
+            <span class="visitor-dot" style="background:#d95a3c"></span>
+            <span class="visitor-name">Kohaku &amp; Sanke Pair</span>
+            <span class="visitor-req">Resident</span>
+          </div>
+          <div class="visitor-row" id="vis-gold">
+            <span class="visitor-dot" style="background:#dca162"></span>
+            <span class="visitor-name">Yamabuki Gold Koi</span>
+            <span class="visitor-req">Feed 3× or 2 turns</span>
+          </div>
+          <div class="visitor-row" id="vis-platinum">
+            <span class="visitor-dot" style="background:#dbe6ee"></span>
+            <span class="visitor-name">Platinum Ogon Koi</span>
+            <span class="visitor-req">Feed 8× or 5 turns</span>
+          </div>
+          <div class="visitor-row" id="vis-fireflies">
+            <span class="visitor-dot" style="background:#f6e27a"></span>
+            <span class="visitor-name">Moonlit Fireflies</span>
+            <span class="visitor-req">3 turns or 1 incense</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card desktop-card" id="desktop-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Dynamic Sanctuary Overlay</h2>
+            <p class="card-sub">Liquid-glass Pill, Compact Jewel &amp; Quick Prompt Drawer</p>
+          </div>
+          <span class="pill-subtle" id="desktop-badge">Off</span>
+        </div>
+        <div class="desktop-controls">
+          <div class="desktop-row">
+            <span class="metric-k">Form</span>
+            <div class="chip-group">
+              <button class="chip-btn is-selected" data-dform="pill" type="button">Dynamic Pill</button>
+              <button class="chip-btn" data-dform="orb" type="button">Compact Jewel</button>
+            </div>
+          </div>
+          <div class="desktop-row">
+            <span class="metric-k">Visual</span>
+            <div class="chip-group">
+              <button class="chip-btn is-selected" data-dstyle="maiden" type="button">Maiden</button>
+              <button class="chip-btn" data-dstyle="ring" type="button">Koi</button>
+              <button class="chip-btn" data-dstyle="pulse" type="button">Pulse</button>
+            </div>
+          </div>
+          <div class="desktop-row">
+            <span class="metric-k">Jewel Size</span>
+            <div class="chip-group">
+              <button class="chip-btn" data-dsize="compact" type="button">S</button>
+              <button class="chip-btn is-selected" data-dsize="medium" type="button">M</button>
+              <button class="chip-btn" data-dsize="large" type="button">L</button>
+            </div>
+          </div>
+          <label class="pref-row">
+            <div>
+              <span class="pref-title">Auto-Reveal on Done</span>
+              <span class="pref-sub">Briefly morph Jewel into Pill when a turn finishes</span>
+            </div>
+            <span class="switch">
+              <input type="checkbox" id="pref-desktop-reveal" checked>
+              <span class="switch-track"></span>
+            </span>
+          </label>
+          <label class="pref-row">
+            <div>
+              <span class="pref-title">Always on Top</span>
+              <span class="pref-sub">Float above Antigravity and other windows</span>
+            </div>
+            <span class="switch">
+              <input type="checkbox" id="pref-desktop-ontop" checked>
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </div>
+        <div class="row-actions" style="margin-top:10px">
+          <button class="primary-btn" id="btn-desktop-launch" type="button">Launch Dynamic Sanctuary</button>
+        </div>
+      </div>
+
+      <div class="card prefs-card">
+        <label class="pref-row">
+          <div>
+            <span class="pref-title">Shrine Maiden Companion</span>
+            <span class="pref-sub">Sit at the stone steps (off for pond-only)</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="pref-maiden" checked>
+            <span class="switch-track"></span>
+          </span>
+        </label>
+        <label class="pref-row">
+          <div>
+            <span class="pref-title">Quiet Whispers</span>
+            <span class="pref-sub">Show brief calm phrases on pat or completion</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="pref-whispers" checked>
+            <span class="switch-track"></span>
+          </span>
+        </label>
+        <label class="pref-row">
+          <div>
+            <span class="pref-title">0 fps Deep Sleep</span>
+            <span class="pref-sub">Pause pond when window loses focus</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="pref-battery" checked>
+            <span class="switch-track"></span>
+          </span>
+        </label>
+        <label class="pref-row">
+          <div>
+            <span class="pref-title">Completion Bamboo Chime</span>
+            <span class="pref-sub">Play soft knock when a turn finishes</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="pref-chime" checked>
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script src="/pond-engine.js"></script>
+  <script src="/audio-engine.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

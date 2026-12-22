@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["--disable-warning=ExperimentalWarning", "main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Stillwater Sanctuary",
+  "description": "Interactive seaside shrine koi pond sidecar synced to zero-token Antigravity lifecycle hooks, with a shallow-water Context Vessel, offline Zen soundscape mixer, and incense focus timer.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Stillwater Sanctuary",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Stillwater Sanctuary"
+      }
+    ]
+  }
+}
