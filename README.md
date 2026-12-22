@@ -11,13 +11,13 @@
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 [![Hooks: Zero-Token](https://img.shields.io/badge/hooks-Zero--Token-1d5b6f.svg)](#zero-token-lifecycle-and-privacy)
 
-[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Side Pane](#interactive-side-pane) · [Floating Companion](#dynamic-sanctuary-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.0.0/stillwater-torii-live-toggle.mp4)
+[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Side Pane](#interactive-side-pane) · [Floating Companion](#dynamic-sanctuary-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.1.0/stillwater-torii-live-toggle.mp4)
 
 <br />
 
 <img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii switching between Morning Low Tide (Light) and Moonlit Basalt (Dark) inside Google Antigravity" width="100%" />
 
-*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.0.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.0.0/stillwater-torii-demo.mp4) from release v3.0.0.*
+*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.1.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.1.0/stillwater-torii-demo.mp4) from release v3.1.0.*
 
 </div>
 
@@ -84,7 +84,7 @@ The Chat view uses dedicated reframed 1080p `18.2 fps` backgrounds so the left m
 
 <img src="docs/sidepane-light-dark.webp" alt="Stillwater Sanctuary interactive Side Pane in Morning Low Tide Light and Moonlit Basalt Dark modes" width="100%" />
 
-- **Live 2x Retina shrine pond.** Features the same Shrine Maiden with smooth natural blinking, breeze-swaying hair, and four spine-bent painterly Nishikigoi (Kohaku, Platinum Ogon, Yamabuki Gold, and Taisho Sanke) gliding over shaded river pebbles, lotus pads, and refracted torii reflections. Click the water to feed the koi, click the Maiden for calm whispers, or toggle the stone lantern (actual unlit stone terrace in Dark mode; diagonal morning `komorebi` sunbeams in Light mode). Syncs automatically with Antigravity Light and Dark modes, with an optional `Auto / Light / Dark` override pill and 0 fps Battery Guard when hidden.
+- **Live 2x Retina shrine pond.** Features the same Shrine Maiden with smooth natural blinking, breeze-swaying hair, and four spine-bent painterly Nishikigoi (Kohaku, Platinum Ogon, Yamabuki Gold, and Taisho Sanke) gliding over shaded river pebbles, lotus pads, and refracted torii reflections. Click the water to feed the koi, click the Maiden for calm whispers, or toggle the stone lantern (actual unlit stone terrace in Dark mode; diagonal morning `komorebi` sunbeams in Light mode). Syncs strictly with Antigravity Light and Dark modes automatically with Eco Frame Pacing (smooth 30 fps while chatting, 60 fps on interaction or agent activity, and true 0 fps sleep only when collapsed or hidden).
 - **Shallow-Water Context Vessel.** Reads Antigravity's local session telemetry read-only to display context fill percentage, token headroom (`k/512k`), cache hit rate, turns, and tool calls. Water shifts calmly from sea-teal to amber (`70%`) and vermilion (`85%`) so you know when to run `/compact`.
 - **Offline Web Audio Zen soundscape.** Synthesizes Coastal Shallow Tide, Glass Furin Wind Chimes, and a Bamboo Shishi-odoshi Completion Knock locally using the Web Audio API with zero downloaded audio assets and zero network requests.
 - **Synced Focus Timer.** Run `15`, `25`, or `50` minute deep-work sessions with an animated incense ember gauge synced live between the Side Pane and the floating desktop overlay.
@@ -98,7 +98,7 @@ Built as a borderless native macOS Swift floating window (`NSPanel` + `WKWebView
 | State | Footprint | Capabilities |
 | :--- | :---: | :--- |
 | **Dynamic Pill** | `360 x 72` | Live agent state indicator (`Ready`, `Reflecting`, `Reading`, `Crafting`, `Complete`), Context Vessel progress meter, token count, cache hit ratio, interactive Maiden/Koi jewel, and one-click buttons for Command Drawer, Jump to Antigravity, and Compact Jewel mode. |
-| **Command Drawer** | `360 x 384` | Expands downward near the top edge or upward near the Dock. Includes telemetry tiles (`Context`, `Cache Hit`, `Activity`), a persistent **Quick Prompt** buffer (`Copy & Jump` with `Cmd+Enter` copies straight to macOS `NSPasteboard` and brings Antigravity to the foreground), up to 6 pinned 1-click snippets, a segmented `15m / 25m / 50m` **Focus Timer**, and a 3-control deck (`Maiden / Koi / Pulse`, `Sound`, `Ghost` mode). |
+| **Command Drawer** | `360 x 406` | Adaptive Hybrid HUD expanding downward near the top edge or upward near the Dock. Switches smoothly between **Live** (real-time 3-step Antigravity hook activity stream, 1-click `/compact` helper that highlights above 65% context, and quick Feed/Pat buttons without stealing keyboard focus) and **Queue** (persistent next-prompt draft with native macOS `Cmd+C/V/A/Z`, 1-click `+ Paste` clipboard grab via `NSPasteboard`, `Copy & Jump` on `Cmd+Enter`, and up to 6 pinned snippets), paired with a segmented `15m / 25m / 50m` **Focus Timer** and a 3-control deck (`Maiden / Koi / Pulse`, `Sound`, `Ghost`). |
 | **Compact Jewel** | `S` / `M` / `L` | Minimal circular desktop sentinel with three switchable styles: **Maiden** (live micro-pond framed by the context ring), **Koi** (orbiting koi pool), and **Liquid Pulse** (water-fill glass gauge). Optionally auto-reveals into the Pill for 5 seconds when a long task completes. |
 
 ## Zero-token lifecycle and privacy
@@ -106,7 +106,7 @@ Built as a borderless native macOS Swift floating window (`NSPanel` + `WKWebView
 Six lightweight lifecycle hooks in [`hooks.json`](hooks.json) (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `PostInvocation`, and `Stop`) keep the Side Pane and floating companion synchronized with Antigravity:
 
 - **Zero model tokens consumed.** The sidecar sets `allows_user_interactions: false` and hooks only write local activity metadata (`scripts/hook-bridge.mjs`). Nothing is injected into system instructions, user prompts, or tool results.
-- **Loopback-only bridge.** The internal HTTP server serving the native macOS overlay binds exclusively to `127.0.0.1` on an ephemeral port with a strict static file allowlist.
+- **Hardened loopback-only bridge.** The internal HTTP server serving the native macOS overlay binds exclusively to `127.0.0.1` on an ephemeral port and enforces strict `Host` matching, same-origin checks, a 192-bit per-session cryptographic token, and a static file allowlist.
 - **Private local state.** Preferences, prompt drafts, and pinned snippets stay outside the plugin folder under `~/.stillwater-sanctuary/`.
 
 ### Platform support and building the macOS binary
@@ -150,7 +150,7 @@ Every UI seed and all 18 Prism syntax tokens in both Light and Dark themes pass 
 | [`assets/chat-column-light.svg`](assets/chat-column-light.svg) | Chat column (Light) | Vector | CSS animated | Native | `9.2 KiB` |
 | [`assets/chat-column-dark.svg`](assets/chat-column-dark.svg) | Chat column (Dark) | Vector | CSS animated | Native | `9.1 KiB` |
 | [`assets/pond/`](assets/pond) | Interactive Side Pane sprites | 2x Retina | 18 WebPs + meta | Live Canvas | `224 KiB` |
-| [`desktop/stillwater-overlay`](desktop/stillwater-overlay) | macOS Floating Companion | Universal Mach-O | `arm64` + `x86_64` | Native 60 fps | `171 KiB` |
+| [`desktop/stillwater-overlay`](desktop/stillwater-overlay) | macOS Floating Companion | Universal Mach-O | `arm64` + `x86_64` | Native 60 fps | `190 KiB` |
 
 <details>
 <summary><strong>Bundle layout</strong></summary>

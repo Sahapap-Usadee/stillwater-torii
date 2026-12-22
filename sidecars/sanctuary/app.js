@@ -12,13 +12,6 @@
     error: 'Attention needed',
   };
 
-  const WEATHER_ORDER = ['auto', 'morning', 'moonlit'];
-  const WEATHER_LABELS = {
-    auto: 'Auto',
-    morning: 'Light',
-    moonlit: 'Dark',
-  };
-
   const $ = id => document.getElementById(id);
 
   const audio = new window.ZenAudioEngine();
@@ -119,12 +112,9 @@
   });
 
   function syncPondMood() {
-    const rawWeather = lastSnapshot?.prefs?.weather || 'auto';
-    const prefWeather = ['auto', 'morning', 'moonlit'].includes(rawWeather) ? rawWeather : 'auto';
     const hostDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const resolved = prefWeather === 'auto' ? (hostDark ? 'moonlit' : 'morning') : prefWeather;
+    const resolved = hostDark ? 'moonlit' : 'morning';
     pond.setMood(resolved);
-    $('weather-label').textContent = WEATHER_LABELS[prefWeather] || 'Auto';
     $('btn-lantern').title = resolved === 'morning' ? 'Toggle morning sunbeams' : 'Toggle stone lantern glow';
   }
 
@@ -373,12 +363,6 @@
   });
 
   // === POND & QUICK ACTIONS ===
-  $('weather-btn').addEventListener('click', () => {
-    const cur = lastSnapshot?.prefs?.weather || 'auto';
-    const next = WEATHER_ORDER[(WEATHER_ORDER.indexOf(cur) + 1) % WEATHER_ORDER.length];
-    void postApi('/api/prefs', { weather: next });
-  });
-
   $('btn-desktop-quick').addEventListener('click', () => {
     void postApi('/api/desktop', { action: 'toggle' });
   });

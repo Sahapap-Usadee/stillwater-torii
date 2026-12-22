@@ -37,40 +37,6 @@
       veil: null,
       isDark: true,
     },
-    rain: {
-      spriteMode: 'dark',
-      top: '#203b48',
-      mid: '#152d39',
-      deep: '#0e1f29',
-      pebbleHi: '#4b6874',
-      pebbleMid: '#2d4652',
-      pebbleLo: '#172831',
-      caustic: 'rgba(176, 226, 236, 0.12)',
-      ripple: 'rgba(220, 244, 250, 0.50)',
-      torii: 'rgba(165, 68, 52, 0.22)',
-      lanternCore: '#ffd68c',
-      lanternGlow: 'rgba(255, 200, 112, 0.42)',
-      particleKind: 'rain',
-      veil: 'rgba(20, 46, 58, 0.18)',
-      isDark: true,
-    },
-    autumn: {
-      spriteMode: 'dark',
-      top: '#2e3144',
-      mid: '#212538',
-      deep: '#151827',
-      pebbleHi: '#625655',
-      pebbleMid: '#403942',
-      pebbleLo: '#24212d',
-      caustic: 'rgba(255, 206, 148, 0.21)',
-      ripple: 'rgba(255, 230, 192, 0.48)',
-      torii: 'rgba(198, 72, 46, 0.32)',
-      lanternCore: '#ffc46a',
-      lanternGlow: 'rgba(255, 166, 72, 0.50)',
-      particleKind: 'maple',
-      veil: 'rgba(72, 34, 22, 0.13)',
-      isDark: true,
-    },
   };
 
   // Exact firebox center inside terrace-dark.webp (350x240): cx=69.2, cy=56.3
@@ -125,6 +91,9 @@
 
       this.time = 0;
       this.lastTs = 0;
+      this.lastDrawTs = 0;
+      this.lastInteractTs = performance.now();
+      this.inViewport = true;
       this.rafId = null;
       this.sleeping = false;
       this.lastPointerMove = 0;
@@ -380,12 +349,13 @@
       };
 
       this.canvas.addEventListener('pointermove', e => {
+        this.lastInteractTs = performance.now();
         const p = toNorm(e);
         this.hoveringMaiden = this._isPointOnMaiden(p.x, p.y);
         if (!this.orbMode) {
           this.canvas.style.cursor = this.hoveringMaiden ? 'grab' : 'pointer';
         }
-        const now = performance.now();
+        const now = this.lastInteractTs;
         if (now - this.lastPointerMove < 95) return;
         this.lastPointerMove = now;
         if (!this.hoveringMaiden) {
@@ -395,6 +365,7 @@
       });
 
       this.canvas.addEventListener('pointerdown', e => {
+        this.lastInteractTs = performance.now();
         const p = toNorm(e);
         if (this._isPointOnMaiden(p.x, p.y)) {
           this.triggerPat(p.x, p.y);
@@ -405,8 +376,15 @@
 
       window.addEventListener('resize', () => this.resize());
       document.addEventListener('visibilitychange', () => this._syncSleep());
-      window.addEventListener('blur', () => this._syncSleep());
-      window.addEventListener('focus', () => this._syncSleep());
+      // Never pause on iframe blur! Only sleep when truly hidden or scrolled offscreen.
+      if (typeof IntersectionObserver !== 'undefined') {
+        this._visObserver = new IntersectionObserver(entries => {
+          const ent = entries[entries.length - 1];
+          this.inViewport = !ent || ent.isIntersecting;
+          this._syncSleep();
+        }, { threshold: 0.01 });
+        this._visObserver.observe(this.canvas);
+      }
     }
 
     resize() {
@@ -531,7 +509,7 @@
       const shouldSleep =
         this.reducedMotion ||
         document.hidden ||
-        (this.batteryGuard && !document.hasFocus());
+        !this.inViewport;
       if (shouldSleep && !this.sleeping) {
         this.sleeping = true;
         if (this.rafId) {
@@ -542,6 +520,7 @@
       } else if (!shouldSleep && this.sleeping) {
         this.sleeping = false;
         this.lastTs = performance.now();
+        this.lastDrawTs = 0;
         this.start();
       }
     }
@@ -551,9 +530,10 @@
         this.renderFrame();
         return;
       }
-      if (this.sleeping && !document.hidden) {
+      if (this.sleeping && !document.hidden && this.inViewport) {
         this.sleeping = false;
         this.lastTs = performance.now();
+        this.lastDrawTs = 0;
         this.start();
       }
     }
@@ -568,8 +548,16 @@
           this.rafId = null;
           return;
         }
+        // Eco frame pacing: silky 30 fps while idle & unfocused, instant 60 fps on hover/pat/active agent
+        const isIdleCalm = this.batteryGuard && !this.orbMode && this.agentState === 'idle' && (ts - this.lastInteractTs > 3000) && this.pellets.length === 0;
+        const minInterval = isIdleCalm ? 32 : 0;
+        if (minInterval > 0 && this.lastDrawTs && (ts - this.lastDrawTs) < minInterval) {
+          this.rafId = requestAnimationFrame(loop);
+          return;
+        }
+        this.lastDrawTs = ts;
         if (!this.lastTs) this.lastTs = ts;
-        const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+        const dt = Math.min(0.06, (ts - this.lastTs) / 1000);
         this.lastTs = ts;
         this._step(dt);
         this.renderFrame();
@@ -1238,45 +1226,23 @@
         });
       }
 
-      // 12. Real angled Tsuyu rain streaks OR drifting sakura petals / snow / autumn maple
-      if (m.particleKind === 'rain') {
+      // 12. Drifting sakura petals (Light) or moonlit snow (Dark)
+      for (const pt of this.particles) {
         g.save();
-        g.strokeStyle = 'rgba(216, 238, 248, 0.55)';
-        g.lineWidth = 1.0;
-        g.lineCap = 'round';
-        for (const r of this.rainStreaks) {
-          g.globalAlpha = r.alpha;
-          const x1 = r.x * W;
-          const y1 = r.y * H;
+        g.translate(pt.x * W, pt.y * H);
+        g.rotate(pt.rot);
+        if (m.particleKind === 'petal') {
+          g.fillStyle = 'rgba(255, 224, 232, 0.85)';
           g.beginPath();
-          g.moveTo(x1, y1);
-          g.lineTo(x1 - r.len * W * 0.16, y1 + r.len * H);
-          g.stroke();
+          g.ellipse(0, 0, pt.size, pt.size * 0.48, 0, 0, Math.PI * 2);
+          g.fill();
+        } else {
+          g.fillStyle = 'rgba(225, 240, 255, 0.72)';
+          g.beginPath();
+          g.arc(0, 0, pt.size * 0.42, 0, Math.PI * 2);
+          g.fill();
         }
         g.restore();
-      } else {
-        for (const pt of this.particles) {
-          g.save();
-          g.translate(pt.x * W, pt.y * H);
-          g.rotate(pt.rot);
-          if (m.particleKind === 'petal') {
-            g.fillStyle = 'rgba(255, 224, 232, 0.85)';
-            g.beginPath();
-            g.ellipse(0, 0, pt.size, pt.size * 0.48, 0, 0, Math.PI * 2);
-            g.fill();
-          } else if (m.particleKind === 'maple') {
-            g.fillStyle = 'rgba(218, 92, 54, 0.84)';
-            g.beginPath();
-            g.ellipse(0, 0, pt.size * 1.15, pt.size * 0.58, 0, 0, Math.PI * 2);
-            g.fill();
-          } else {
-            g.fillStyle = 'rgba(225, 240, 255, 0.72)';
-            g.beginPath();
-            g.arc(0, 0, pt.size * 0.42, 0, Math.PI * 2);
-            g.fill();
-          }
-          g.restore();
-        }
       }
 
       // 13. Delicate fluttering pat petals / golden motes

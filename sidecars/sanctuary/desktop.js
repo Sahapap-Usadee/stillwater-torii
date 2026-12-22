@@ -1,12 +1,13 @@
-/* Stillwater Dynamic Sanctuary v3.0.0 — Morphing Orb / Dynamic Pill / Command Drawer Controller */
+/* Stillwater Dynamic Sanctuary v3.1.0 — Adaptive Hybrid HUD (Live Feed + Next Prompt Queue) */
 (() => {
   'use strict';
 
   const RING_CIRC = 2 * Math.PI * 56;
   const ORB_SIZES = { compact: 140, medium: 160, large: 184 };
   const PILL_DIM = { w: 404, h: 120 };
-  const DRAWER_BASE_H = 432;
-  const DRAWER_PINS_H = 472;
+  const DRAWER_BASE_H = 454;
+  const DRAWER_PINS_H = 492;
+  const ACTIVE_STATES = new Set(['thinking', 'reading', 'coding', 'running', 'error']);
   const PULSE_LABELS = { idle: 'STILL', thinking: 'THINK', reading: 'READ', coding: 'CRAFT', running: 'RUN', done: 'DONE', error: 'ALERT' };
 
   const STYLE_ORDER = ['maiden', 'ring', 'pulse'];
@@ -21,6 +22,7 @@
     error: 'Attention needed',
   };
 
+  const BRIDGE_TOKEN = document.querySelector('meta[name="stillwater-token"]')?.content || '';
   const $ = id => document.getElementById(id);
 
   const postNative = payload => {
@@ -29,9 +31,15 @@
     } catch {}
   };
 
+  function apiHeaders(extra = {}) {
+    return BRIDGE_TOKEN ? { ...extra, 'X-Stillwater-Token': BRIDGE_TOKEN } : extra;
+  }
+
   const audio = new window.ZenAudioEngine();
   let lastSnap = null;
   let curView = 'pill';
+  let curHubTab = 'live'; // 'live' | 'queue'
+  let userPinnedHubTab = false;
   let baseForm = 'pill';
   let autoRevealTimer = null;
   let lastAgentState = 'idle';
@@ -44,10 +52,8 @@
   let consecutiveFailures = 0;
   let lastTapAt = 0;
 
+  // Strictly mirrors Antigravity Light/Dark (no manual weather override!)
   function isDark() {
-    const pref = lastSnap?.prefs?.weather || 'auto';
-    if (pref === 'morning') return false;
-    if (pref === 'moonlit') return true;
     const hostTheme = lastSnap?.prefs?.hostTheme;
     if (hostTheme === 'dark') return true;
     if (hostTheme === 'light') return false;
@@ -72,12 +78,25 @@
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
 
+  function formatRelTime(ts) {
+    if (!ts) return '';
+    const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (s < 5) return 'now';
+    if (s < 60) return `${s}s`;
+    const m = Math.round(s / 60);
+    return m < 60 ? `${m}m` : `${Math.round(m / 60)}h`;
+  }
+
+  function defaultHubHint() {
+    return curHubTab === 'queue' ? 'Saved locally' : (lastSnap?.hook?.recentEvents?.length ? 'Hooks live' : '0 tokens');
+  }
+
   function flashFeedback(msg, ms = 2200) {
-    const el = $('scratch-feedback');
+    const el = $('hub-feedback');
     if (!el) return;
     el.textContent = msg;
     if (feedbackTimer) clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => { el.textContent = 'Saved locally'; }, ms);
+    feedbackTimer = setTimeout(() => { el.textContent = defaultHubHint(); }, ms);
   }
 
   const canvas = $('desktop-canvas');
@@ -96,10 +115,32 @@
     const orbSz = ORB_SIZES[szKey] || 160;
     if (view === 'orb') return { width: orbSz, height: orbSz, allowKey: false };
     if (view === 'drawer') {
-      const hasPins = Boolean(lastSnap?.scratchpad?.pins?.length);
-      return { width: PILL_DIM.w, height: hasPins ? DRAWER_PINS_H : DRAWER_BASE_H, allowKey: true };
+      const hasPins = curHubTab === 'queue' && Boolean(lastSnap?.scratchpad?.pins?.length);
+      return { width: PILL_DIM.w, height: hasPins ? DRAWER_PINS_H : DRAWER_BASE_H, allowKey: curHubTab === 'queue' };
     }
     return { width: PILL_DIM.w, height: PILL_DIM.h, allowKey: false };
+  }
+
+  function setHubTab(tab, explicit = false) {
+    const next = tab === 'queue' ? 'queue' : 'live';
+    if (explicit) userPinnedHubTab = true;
+    curHubTab = next;
+    $('hub-section').dataset.hub = next;
+    $('tab-live').classList.toggle('is-on', next === 'live');
+    $('tab-live').setAttribute('aria-selected', String(next === 'live'));
+    $('tab-queue').classList.toggle('is-on', next === 'queue');
+    $('tab-queue').setAttribute('aria-selected', String(next === 'queue'));
+    $('pane-live').hidden = next !== 'live';
+    $('pane-queue').hidden = next !== 'queue';
+    $('hub-feedback').textContent = defaultHubHint();
+
+    if (curView === 'drawer') {
+      const { width, height, allowKey } = targetDimsFor('drawer');
+      postNative({ type: 'morph', width, height, allowKey, instant: false });
+      if (next === 'queue' && explicit) {
+        requestAnimationFrame(() => $('scratch-input')?.focus());
+      }
+    }
   }
 
   function setView(view, persistForm = false, instant = false) {
@@ -109,6 +150,7 @@
     $('btn-drawer-toggle').setAttribute('aria-pressed', String(view === 'drawer'));
     $('btn-drawer-toggle').title = view === 'drawer' ? 'Collapse to Dynamic Pill' : 'Open Command Drawer';
 
+    if (view !== 'drawer') userPinnedHubTab = false;
     const { width, height, allowKey } = targetDimsFor(view);
     postNative({ type: 'morph', width, height, allowKey, instant: Boolean(instant) });
 
@@ -205,11 +247,26 @@
     void postApi('/api/prefs', { desktopPos: { x, y } });
   };
 
+  // Native macOS NSPasteboard callback for 1-click "+ Paste"
+  window.__onClipboardRead = text => {
+    const clip = String(text || '').trim();
+    if (!clip) {
+      flashFeedback('Clipboard empty');
+      return;
+    }
+    const inp = $('scratch-input');
+    const cur = inp.value.trim();
+    inp.value = cur ? `${cur}\n${clip}` : clip;
+    inp.focus();
+    void postApi('/api/scratchpad', { action: 'draft', draft: inp.value });
+    flashFeedback('Pasted clipboard ✓');
+  };
+
   async function postApi(path, body) {
     try {
       const res = await fetch(path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: apiHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(body),
       });
       if (res.ok) applySnapshot(await res.json());
@@ -257,6 +314,33 @@
     }
   }
 
+  function renderLiveFeed(events) {
+    const list = $('live-feed');
+    list.textContent = '';
+    if (!events || !events.length) {
+      const li = document.createElement('li');
+      li.className = 'live-empty';
+      li.textContent = 'Watching Antigravity hooks in real time (0 tokens).';
+      list.appendChild(li);
+      return;
+    }
+    for (const ev of [...events].reverse().slice(0, 3)) {
+      const li = document.createElement('li');
+      li.className = 'live-item';
+      const dot = document.createElement('span');
+      dot.className = 'live-dot';
+      dot.dataset.kind = ev.kind || 'idle';
+      const lbl = document.createElement('span');
+      lbl.className = 'live-lbl';
+      lbl.textContent = ev.label || 'Activity';
+      const tm = document.createElement('span');
+      tm.className = 'live-time mono';
+      tm.textContent = formatRelTime(ev.at);
+      li.append(dot, lbl, tm);
+      list.appendChild(li);
+    }
+  }
+
   function renderPins(pins) {
     const box = $('pin-list');
     box.textContent = '';
@@ -289,7 +373,7 @@
         box.appendChild(chip);
       }
     }
-    if ((count > 0) !== (lastPinCount > 0) && curView === 'drawer') {
+    if ((count > 0) !== (lastPinCount > 0) && curView === 'drawer' && curHubTab === 'queue') {
       const { width, height, allowKey } = targetDimsFor('drawer');
       postNative({ type: 'morph', width, height, allowKey, instant: false });
     }
@@ -334,7 +418,11 @@
       if (curView !== 'drawer') setView(desiredForm, false);
     }
 
+    // Adaptive Hybrid auto-switch: show Live feed when Agent becomes active (unless user is typing!)
     if (state !== lastAgentState) {
+      if (ACTIVE_STATES.has(state) && !userPinnedHubTab && document.activeElement !== $('scratch-input')) {
+        setHubTab('live', false);
+      }
       if ((state === 'done' || state === 'error') && curView === 'orb' && prefs?.desktopAutoReveal !== false) {
         setView('pill', false);
         if (autoRevealTimer) clearTimeout(autoRevealTimer);
@@ -384,6 +472,11 @@
     $('tile-turn-val').textContent = `${turns} ${turns === 1 ? 'turn' : 'turns'}`;
     $('tile-tool-sub').textContent = `${context?.toolCalls || 0} tools`;
 
+    // Highlight /compact quick action when context >= 65%
+    $('btn-quick-compact').classList.toggle('is-urgent', pct >= 65);
+
+    renderLiveFeed(hook?.recentEvents || []);
+
     const curMins = Math.round((focus?.totalSec || 1500) / 60);
     document.querySelectorAll('[data-fmin]').forEach(b => {
       b.classList.toggle('is-on', Number(b.dataset.fmin) === curMins);
@@ -393,7 +486,14 @@
     if (scratchpad && document.activeElement !== inp && inp.value !== scratchpad.draft) {
       inp.value = scratchpad.draft || '';
     }
-    renderPins(scratchpad?.pins || []);
+    const pinList = scratchpad?.pins || [];
+    const qCount = (scratchpad?.draft?.trim() ? 1 : 0) + pinList.length;
+    const badge = $('queue-badge');
+    badge.hidden = qCount === 0;
+    if (qCount > 0) badge.textContent = String(qCount);
+    renderPins(pinList);
+
+    if (!feedbackTimer) $('hub-feedback').textContent = defaultHubHint();
 
     $('style-lbl').textContent = STYLE_LABELS[style] || 'Maiden';
     $('btn-ghost-toggle').setAttribute('aria-pressed', String(Boolean(prefs?.desktopGhost)));
@@ -463,6 +563,42 @@
     });
   });
 
+  // Hybrid Hub tabs
+  document.querySelectorAll('[data-hub-tab]').forEach(btn => {
+    btn.addEventListener('click', () => setHubTab(btn.dataset.hubTab, true));
+  });
+
+  // Smart Live actions
+  $('btn-quick-compact').addEventListener('click', () => {
+    copyText('/compact', true);
+    flashFeedback('Copied /compact ✓');
+    setView('pill', false);
+  });
+
+  $('btn-quick-feed').addEventListener('click', () => {
+    pond.dropFood();
+    flashFeedback('Fed the koi ✓', 1500);
+  });
+
+  $('btn-quick-pat').addEventListener('click', () => {
+    pond.triggerPat();
+    flashFeedback('Calm ripples ✓', 1500);
+  });
+
+  // 1-click macOS Clipboard Grab
+  $('btn-paste-clip').addEventListener('click', () => {
+    if (window.webkit?.messageHandlers?.overlay) {
+      postNative({ type: 'readClipboard' });
+    } else if (navigator.clipboard?.readText) {
+      navigator.clipboard.readText().then(t => window.__onClipboardRead(t)).catch(() => flashFeedback('Clipboard unavailable'));
+    }
+  });
+
+  // Queue textarea (ensures native key focus on click + Cmd+Enter Copy & Jump)
+  $('scratch-input').addEventListener('pointerdown', () => {
+    postNative({ type: 'setKeyFocus', allowKey: true });
+  });
+
   $('scratch-input').addEventListener('input', e => {
     const val = e.target.value;
     if (scratchSaveTimer) clearTimeout(scratchSaveTimer);
@@ -471,7 +607,6 @@
     }, 350);
   });
 
-  // Cmd+Enter or Ctrl+Enter triggers Copy & Jump directly!
   $('scratch-input').addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault();
@@ -541,7 +676,7 @@
 
   async function poll() {
     try {
-      const res = await fetch('/api/state', { cache: 'no-store' });
+      const res = await fetch('/api/state', { cache: 'no-store', headers: apiHeaders() });
       if (!res.ok) throw new Error('bad status');
       consecutiveFailures = 0;
       applySnapshot(await res.json());

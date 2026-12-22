@@ -1,5 +1,6 @@
-import { spawn } from 'node:child_process';
-import { accessSync, constants, readFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { accessSync, constants, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { basename, dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,15 +26,16 @@ const MIME = {
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const STATIC_CACHE = { 'Cache-Control': 'public, max-age=3600' };
 const SCRATCHPAD_PATH = join(dirname(SANCTUARY_PREFS_PATH), 'scratchpad.json');
+const OVERLAY_PID_PATH = join(dirname(SANCTUARY_PREFS_PATH), 'overlay.pid');
+const BRIDGE_TOKEN = randomBytes(24).toString('hex');
 
-// Compact Jewel sizes (px) — includes full unclipped transparent shadow runway (22px sides, 20px top, 26px bottom)
+// Compact Jewel sizes (px) — includes full unclipped transparent shadow runway
 const ORB_SIZES = { compact: 140, medium: 160, large: 184 };
-// Dynamic Pill & Command Drawer sizes (px) — includes full 20/22/28px unclipped shadow runway
+// Dynamic Pill & Adaptive Hybrid Command Drawer sizes (px)
 const PILL_SIZE = { w: 404, h: 120 };
-const DRAWER_SIZE = { w: 404, h: 432 };
+const DRAWER_SIZE = { w: 404, h: 454 };
 
 const DEFAULT_PREFS = {
-  weather: 'auto', // 'auto' | 'morning' | 'moonlit' (Pure Light & Dark)
   lanternLit: true,
   showMaiden: true,
   showWhispers: true,
@@ -46,11 +48,10 @@ const DEFAULT_PREFS = {
   desktopAlwaysOnTop: true,
   desktopAutoReveal: true,
   desktopGhost: false,
-  hostTheme: null, // 'light' | 'dark' synced from Antigravity Side Pane
+  hostTheme: null, // 'light' | 'dark' synced strictly from Antigravity
   desktopPos: null,
   volumes: {
     tide: 0.44,
-    rain: 0,
     chime: 0.36,
     complete: 0.55,
   },
@@ -98,11 +99,13 @@ function readPrefs() {
   const merged = {
     ...DEFAULT_PREFS,
     ...stored,
-    volumes: { ...DEFAULT_PREFS.volumes, ...(stored.volumes || {}), rain: 0 },
+    volumes: {
+      tide: stored?.volumes?.tide ?? DEFAULT_PREFS.volumes.tide,
+      chime: stored?.volumes?.chime ?? DEFAULT_PREFS.volumes.chime,
+      complete: stored?.volumes?.complete ?? DEFAULT_PREFS.volumes.complete,
+    },
   };
-  if (!['auto', 'morning', 'moonlit'].includes(merged.weather)) {
-    merged.weather = 'auto';
-  }
+  delete merged.weather;
   return merged;
 }
 
@@ -222,23 +225,39 @@ function isOverlayRunning() {
   return Boolean(desktopProc && desktopProc.exitCode === null && !desktopProc.killed);
 }
 
+function cleanupOrphanOverlay() {
+  try {
+    const raw = readFileSync(OVERLAY_PID_PATH, 'utf8').trim();
+    const pid = Number(raw);
+    if (Number.isInteger(pid) && pid > 1 && pid !== process.pid) {
+      const cmd = execFileSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8', timeout: 800 }).trim();
+      if (cmd.includes('stillwater-overlay')) {
+        process.kill(pid, 'SIGTERM');
+      }
+    }
+  } catch {}
+  try { unlinkSync(OVERLAY_PID_PATH); } catch {}
+}
+
 function stopOverlay() {
   if (isOverlayRunning()) {
     try { desktopProc.kill('SIGTERM'); } catch {}
   }
   desktopProc = null;
+  try { unlinkSync(OVERLAY_PID_PATH); } catch {}
 }
 
 function startOverlay() {
   if (!isOverlayAvailable() || !desktopBridgePort) return false;
   if (isOverlayRunning()) return true;
+  cleanupOrphanOverlay();
   const prefs = readPrefs();
   const isPill = prefs.desktopForm !== 'orb';
-  const orbSz = ORB_SIZES[prefs.desktopSize] || 132;
+  const orbSz = ORB_SIZES[prefs.desktopSize] || ORB_SIZES.medium;
   const initW = isPill ? PILL_SIZE.w : orbSz;
   const initH = isPill ? PILL_SIZE.h : orbSz;
   const args = [
-    '--url', `http://127.0.0.1:${desktopBridgePort}/desktop`,
+    '--url', `http://127.0.0.1:${desktopBridgePort}/desktop?token=${BRIDGE_TOKEN}`,
     '--width', String(initW),
     '--height', String(initH),
     '--on-top', prefs.desktopAlwaysOnTop === false ? '0' : '1',
@@ -248,8 +267,12 @@ function startOverlay() {
   }
   const proc = spawn(OVERLAY_BIN, args, { stdio: 'ignore' });
   desktopProc = proc;
+  try { writeFileSync(OVERLAY_PID_PATH, `${proc.pid}\n`, { mode: 0o600 }); } catch {}
   proc.once('exit', () => {
-    if (desktopProc === proc) desktopProc = null;
+    if (desktopProc === proc) {
+      desktopProc = null;
+      try { unlinkSync(OVERLAY_PID_PATH); } catch {}
+    }
   });
   return true;
 }
@@ -336,7 +359,7 @@ function buildSnapshot(query = {}, extra = {}) {
 
   return {
     now,
-    version: '3.0.0',
+    version: '3.1.0',
     hook,
     turn,
     context,
@@ -355,7 +378,6 @@ function buildSnapshot(query = {}, extra = {}) {
 
 function handlePrefsUpdate(data) {
   const allowed = {};
-  if (['auto', 'morning', 'moonlit'].includes(data?.weather)) allowed.weather = data.weather;
   if (typeof data?.lanternLit === 'boolean') allowed.lanternLit = data.lanternLit;
   if (typeof data?.showMaiden === 'boolean') allowed.showMaiden = data.showMaiden;
   if (typeof data?.showWhispers === 'boolean') allowed.showWhispers = data.showWhispers;
@@ -377,7 +399,7 @@ function handlePrefsUpdate(data) {
   }
   if (data?.volumes && typeof data.volumes === 'object') {
     const vols = {};
-    for (const k of ['tide', 'rain', 'chime', 'complete']) {
+    for (const k of ['tide', 'chime', 'complete']) {
       if (Number.isFinite(data.volumes[k])) {
         vols[k] = Math.max(0, Math.min(1, Number(data.volumes[k])));
       }
@@ -515,11 +537,42 @@ const DESKTOP_FILES = {
   '/audio-engine.js': './audio-engine.js',
 };
 
-// Strictly loopback-only HTTP bridge server for the native macOS floating WKWebView overlay
+// Strictly loopback-only HTTP bridge server with Host, Origin, and cryptographic session token protection
 async function startDesktopBridgeServer() {
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url || '/', 'http://127.0.0.1');
+    const expectedHost = `127.0.0.1:${desktopBridgePort}`;
+    if (req.headers.host !== expectedHost) {
+      res.writeHead(403, NO_STORE);
+      res.end('Forbidden');
+      return;
+    }
+    const origin = req.headers.origin;
+    if (origin && origin !== `http://${expectedHost}`) {
+      res.writeHead(403, NO_STORE);
+      res.end('Forbidden');
+      return;
+    }
+
+    const url = new URL(req.url || '/', `http://${expectedHost}`);
     const method = (req.method || 'GET').toUpperCase();
+
+    if (method === 'GET' && url.pathname === '/desktop') {
+      if (url.searchParams.get('token') !== BRIDGE_TOKEN) {
+        res.writeHead(403, NO_STORE);
+        res.end('Forbidden');
+        return;
+      }
+      try {
+        const html = readFileSync(new URL('./desktop.html', import.meta.url), 'utf8')
+          .replace('<head>', `<head>\n  <meta name="stillwater-token" content="${BRIDGE_TOKEN}">`);
+        res.writeHead(200, { 'Content-Type': MIME['.html'], ...NO_STORE });
+        res.end(html);
+      } catch {
+        res.writeHead(404);
+        res.end('Not found');
+      }
+      return;
+    }
 
     if (method === 'GET' && DESKTOP_FILES[url.pathname]) {
       try {
@@ -550,10 +603,24 @@ async function startDesktopBridgeServer() {
     }
 
     if (url.pathname.startsWith('/api/')) {
+      if (req.headers['x-stillwater-token'] !== BRIDGE_TOKEN) {
+        res.writeHead(403, NO_STORE);
+        res.end('Forbidden');
+        return;
+      }
       let data = Object.fromEntries(url.searchParams.entries());
       if (method === 'POST') {
         const chunks = [];
-        for await (const c of req) chunks.push(c);
+        let bytes = 0;
+        for await (const c of req) {
+          bytes += c.length;
+          if (bytes > 65536) {
+            res.writeHead(413, NO_STORE);
+            res.end('Payload too large');
+            return;
+          }
+          chunks.push(c);
+        }
         const text = Buffer.concat(chunks).toString('utf8').trim();
         if (text) {
           try { data = { ...data, ...JSON.parse(text) }; } catch {}

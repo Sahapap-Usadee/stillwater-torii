@@ -29,13 +29,38 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
         self.alwaysOnTop = alwaysOnTop
     }
 
+    private func installEditMenu() {
+        // Wire standard macOS Edit menu so Cmd+C / Cmd+V / Cmd+X / Cmd+A / Cmd+Z work inside WKWebView textareas!
+        let mainMenu = NSMenu()
+        let appItem = NSMenuItem()
+        mainMenu.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Quit Stillwater", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+
+        let editItem = NSMenuItem()
+        mainMenu.addItem(editItem)
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let redoItem = NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        redoItem.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(redoItem)
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+
+        NSApp.mainMenu = mainMenu
+    }
+
     private func screenFor(_ rect: NSRect) -> NSScreen? {
         NSScreen.screens.first(where: { $0.visibleFrame.intersects(rect) }) ?? NSScreen.main
     }
 
     private func clampToScreen(_ rect: NSRect, snap: Bool = false) -> NSRect {
         guard let vf = screenFor(rect)?.visibleFrame else { return rect }
-        // Account for transparent shadow runway (~22px sides, ~24px top/bottom) so the VISIBLE pill snaps cleanly!
         let padX: CGFloat = 18
         let padY: CGFloat = 20
         let visMargin: CGFloat = 14
@@ -66,7 +91,23 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
         }
     }
 
+    private func applyKeyFocus(_ allowKey: Bool) {
+        panel.allowsKeyFocus = allowKey
+        if allowKey {
+            if #available(macOS 14.0, *) {
+                NSApp.activate()
+            } else {
+                NSApp.activate(ignoringOtherApps: true)
+            }
+            panel.makeKeyAndOrderFront(nil)
+        } else if panel.isKeyWindow {
+            panel.resignKey()
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        installEditMenu()
+
         let vf = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let defaultX = vf.maxX - initialW - 22
         let defaultY = vf.minY + 22
@@ -120,26 +161,28 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
         case "dragMove":
             guard let startScreen = dragStartScreen, let startOrigin = dragStartOrigin else { return }
             let cur = NSEvent.mouseLocation
-            let nx = startOrigin.x + (cur.x - startScreen.x)
-            let ny = startOrigin.y + (cur.y - startScreen.y)
-            panel.setFrameOrigin(NSPoint(x: nx, y: ny))
+            let candidate = NSRect(
+                x: startOrigin.x + (cur.x - startScreen.x),
+                y: startOrigin.y + (cur.y - startScreen.y),
+                width: panel.frame.width,
+                height: panel.frame.height
+            )
+            panel.setFrameOrigin(clampToScreen(candidate, snap: false).origin)
 
         case "dragEnd":
             dragStartScreen = nil
             dragStartOrigin = nil
             let snapped = clampToScreen(panel.frame, snap: true)
             panel.setFrame(snapped, display: true, animate: true)
-            let o = snapped.origin
-            webView.evaluateJavaScript("window.__onOverlayMoved && window.__onOverlayMoved(\(Int(o.x)), \(Int(o.y)));", completionHandler: nil)
+            let x = Int(snapped.origin.x.rounded())
+            let y = Int(snapped.origin.y.rounded())
+            webView.evaluateJavaScript("window.__onOverlayMoved && window.__onOverlayMoved(\(x), \(y));", completionHandler: nil)
 
         case "morph":
-            // Edge-smart smooth morph between Compact Jewel, Dynamic Island Pill, and Command Drawer!
-            guard let w = dict["width"] as? Double, let h = dict["height"] as? Double,
-                  w >= 110, w <= 520, h >= 90, h <= 620 else { return }
+            let newW = CGFloat((dict["width"] as? Double) ?? Double(panel.frame.width))
+            let newH = CGFloat((dict["height"] as? Double) ?? Double(panel.frame.height))
             let allowKey = (dict["allowKey"] as? Bool) ?? false
             let instant = (dict["instant"] as? Bool) ?? false
-            let newW = CGFloat(w)
-            let newH = CGFloat(h)
             let old = panel.frame
             let vf = screenFor(old)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
 
@@ -149,17 +192,18 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
             let ny = nearTop ? (old.maxY - newH) : old.minY
             let target = clampToScreen(NSRect(x: nx, y: ny, width: newW, height: newH), snap: false)
 
-            panel.allowsKeyFocus = allowKey
             panel.setFrame(target, display: true, animate: !instant)
-            if allowKey {
-                if #available(macOS 14.0, *) {
-                    NSApp.activate()
-                } else {
-                    NSApp.activate(ignoringOtherApps: true)
-                }
-                panel.makeKeyAndOrderFront(nil)
-            } else if panel.isKeyWindow {
-                panel.resignKey()
+            applyKeyFocus(allowKey)
+
+        case "setKeyFocus":
+            let allowKey = (dict["allowKey"] as? Bool) ?? false
+            applyKeyFocus(allowKey)
+
+        case "readClipboard":
+            let text = NSPasteboard.general.string(forType: .string) ?? ""
+            if let data = try? JSONSerialization.data(withJSONObject: [text]),
+               let json = String(data: data, encoding: .utf8) {
+                webView.evaluateJavaScript("window.__onClipboardRead && window.__onClipboardRead((\(json))[0]);", completionHandler: nil)
             }
 
         case "copy":
@@ -169,8 +213,7 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
                 pb.setString(text, forType: .string)
             }
             if (dict["focusAfter"] as? Bool) == true {
-                panel.allowsKeyFocus = false
-                if panel.isKeyWindow { panel.resignKey() }
+                applyKeyFocus(false)
                 activateAntigravity()
             }
 
@@ -181,8 +224,7 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
             }
 
         case "focusApp":
-            panel.allowsKeyFocus = false
-            if panel.isKeyWindow { panel.resignKey() }
+            applyKeyFocus(false)
             activateAntigravity()
 
         case "close":
@@ -194,7 +236,6 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
     }
 }
 
-// Parse CLI flags: --url <url> --width <px> --height <px> --size <px> --x <px> --y <px> --on-top <0|1>
 var urlArg = "http://127.0.0.1:47912/desktop"
 var widthArg: CGFloat = 404
 var heightArg: CGFloat = 120
@@ -226,7 +267,6 @@ while i < args.count {
     i += 1
 }
 
-// Graceful termination on SIGTERM / SIGINT
 signal(SIGTERM, SIG_IGN)
 let sigTermSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 sigTermSource.setEventHandler { NSApp.terminate(nil) }

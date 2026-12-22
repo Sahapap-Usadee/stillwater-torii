@@ -117,7 +117,7 @@
         </div>
       </div>
 
-      <!-- === EXPANDED COMMAND DRAWER BODY === -->
+      <!-- === EXPANDED ADAPTIVE HYBRID COMMAND DRAWER === -->
       <div class="drawer-body" id="drawer-body">
 
         <!-- 1. Tonal Telemetry Strip -->
@@ -139,25 +139,60 @@
           </div>
         </div>
 
-        <!-- 2. Quick Prompt Buffer (Cmd+Enter -> Copy & Jump!) -->
-        <div class="drawer-section scratch-section">
+        <!-- 2. Adaptive Hybrid Hub (Live Agent Feed <-> Next Prompt Queue) -->
+        <div class="drawer-section hub-section" id="hub-section" data-hub="live">
           <div class="sec-head">
-            <span class="sec-title">Quick Prompt</span>
-            <span class="sec-hint" id="scratch-feedback">Saved locally</span>
+            <div class="seg-track hub-tabs" role="tablist" aria-label="Drawer mode">
+              <button class="seg-btn is-on" id="tab-live" role="tab" aria-selected="true" data-hub-tab="live" type="button">
+                <span class="hub-live-dot" aria-hidden="true"></span>
+                <span>Live</span>
+              </button>
+              <button class="seg-btn" id="tab-queue" role="tab" aria-selected="false" data-hub-tab="queue" type="button">
+                <span>Queue</span>
+                <span class="hub-count" id="queue-badge" hidden>1</span>
+              </button>
+            </div>
+            <div class="hub-head-right">
+              <button class="mini-ghost only-queue" id="btn-paste-clip" type="button" title="Insert current macOS clipboard into prompt">
+                <span>+ Paste</span>
+              </button>
+              <span class="sec-hint" id="hub-feedback">Hooks live</span>
+            </div>
           </div>
-          <textarea id="scratch-input" class="scratch-input" rows="3" placeholder="Draft your next prompt or bug note from any app…"></textarea>
-          <div class="scratch-actions">
-            <button class="btn-accent" id="btn-copy-jump" type="button" title="Copy prompt to clipboard and jump to Antigravity (Cmd+Enter)">
-              <span>Copy &amp; Jump</span>
-              <kbd class="kbd-hint">⌘↵</kbd>
-            </button>
-            <button class="btn-soft" id="btn-copy-only" type="button">Copy</button>
-            <button class="btn-soft" id="btn-pin-note" type="button" title="Save as 1-click pinned snippet">Pin</button>
+
+          <!-- Pane A: Real-Time Agent Activity Feed + Smart 1-Click Actions -->
+          <div class="hub-pane" id="pane-live">
+            <ul class="live-feed" id="live-feed">
+              <li class="live-empty">Watching Antigravity hooks in real time (0 tokens).</li>
+            </ul>
+            <div class="smart-actions">
+              <button class="btn-soft btn-compact" id="btn-quick-compact" type="button" title="Copy /compact to clipboard and jump to Antigravity">
+                <span class="mono">/compact</span>
+                <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5.5 3.5H12.5V10.5M12.5 3.5L3.5 12.5"/>
+                </svg>
+              </button>
+              <button class="btn-soft" id="btn-quick-feed" type="button" title="Drop food for the koi">Feed Koi</button>
+              <button class="btn-soft" id="btn-quick-pat" type="button" title="Pat the Shrine Maiden">Pat</button>
+            </div>
           </div>
-          <div class="pin-list" id="pin-list" hidden></div>
+
+          <!-- Pane B: Next Prompt Queue + Clipboard Grab + Pinned Snippets -->
+          <div class="hub-pane" id="pane-queue" hidden>
+            <textarea id="scratch-input" class="scratch-input" rows="3" placeholder="Queue your next prompt or paste a bug trace while Antigravity runs…"></textarea>
+            <div class="scratch-actions">
+              <button class="btn-accent" id="btn-copy-jump" type="button" title="Copy prompt to clipboard and focus Antigravity (Cmd+Enter)">
+                <span>Copy &amp; Jump</span>
+                <kbd class="kbd-hint">⌘↵</kbd>
+              </button>
+              <button class="btn-soft" id="btn-copy-only" type="button">Copy</button>
+              <button class="btn-soft" id="btn-pin-note" type="button" title="Save as 1-click pinned snippet">Pin</button>
+            </div>
+            <div class="pin-list" id="pin-list" hidden></div>
+          </div>
         </div>
 
-        <!-- 3. Focus Timer (clean segmented track + unambiguous Start/Pause) -->
+        <!-- 3. Focus Timer (macOS segmented track + unambiguous Start/Pause) -->
         <div class="drawer-section focus-section">
           <div class="focus-bar">
             <div class="focus-left">

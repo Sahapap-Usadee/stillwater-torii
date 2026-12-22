@@ -1,4 +1,4 @@
-/* 100% Offline Procedural Web Audio API Zen Soundscape Engine */
+/* 100% Offline Procedural Web Audio API Seaside Shrine Soundscape Engine */
 (() => {
   'use strict';
 
@@ -10,11 +10,9 @@
       this.ctx = null;
       this.master = null;
       this.tideGain = null;
-      this.rainGain = null;
       this.enabled = false;
-      this.volumes = { tide: 0.44, rain: 0, chime: 0.36, complete: 0.55 };
+      this.volumes = { tide: 0.44, chime: 0.36, complete: 0.55 };
       this.chimeTimer = null;
-      this.dropTimer = null;
     }
 
     _ensureContext() {
@@ -31,7 +29,7 @@
       this.master.gain.value = 0;
       this.master.connect(ctx.destination);
 
-      // Shared 4-second looping pink-noise buffer for Tide & Rain
+      // 4-second looping pink-noise buffer for Coastal Shallow Tide
       const bufSize = ctx.sampleRate * 4;
       const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
       const data = noiseBuf.getChannelData(0);
@@ -48,7 +46,7 @@
         b6 = white * 0.115926;
       }
 
-      // 1. Shallow Tide wash (slow LFO breathing low-pass filter)
+      // Shallow Tide wash (slow LFO breathing low-pass filter)
       const tideSrc = ctx.createBufferSource();
       tideSrc.buffer = noiseBuf;
       tideSrc.loop = true;
@@ -69,21 +67,6 @@
       this.tideGain.connect(this.master);
       tideSrc.start();
       tideLfo.start();
-
-      // 2. Soft Lotus Rain bed (gentle bandpass mist)
-      const rainSrc = ctx.createBufferSource();
-      rainSrc.buffer = noiseBuf;
-      rainSrc.loop = true;
-      const rainFilter = ctx.createBiquadFilter();
-      rainFilter.type = 'bandpass';
-      rainFilter.frequency.value = 1900;
-      rainFilter.Q.value = 0.65;
-      this.rainGain = ctx.createGain();
-      this.rainGain.gain.value = this.volumes.rain * 0.32;
-      rainSrc.connect(rainFilter);
-      rainFilter.connect(this.rainGain);
-      this.rainGain.connect(this.master);
-      rainSrc.start();
 
       return ctx;
     }
@@ -107,8 +90,7 @@
       this.volumes = { ...this.volumes, ...vols };
       if (!this.ctx) return;
       const t = this.ctx.currentTime;
-      if (this.tideGain) this.tideGain.gain.setTargetAtTime(this.volumes.tide * 0.55, t, 0.12);
-      if (this.rainGain) this.rainGain.gain.setTargetAtTime(this.volumes.rain * 0.32, t, 0.12);
+      if (this.tideGain) this.tideGain.gain.setTargetAtTime((this.volumes.tide ?? 0.44) * 0.55, t, 0.12);
     }
 
     _startSchedulers() {
@@ -119,20 +101,11 @@
         this.chimeTimer = setTimeout(scheduleChime, 4500 + Math.random() * 8500);
       };
       this.chimeTimer = setTimeout(scheduleChime, 2600 + Math.random() * 4000);
-
-      const scheduleDrop = () => {
-        if (!this.enabled) return;
-        if (this.volumes.rain > 0.08) this.playWaterDrop(this.volumes.rain * 0.22);
-        this.dropTimer = setTimeout(scheduleDrop, 700 + Math.random() * 1900);
-      };
-      this.dropTimer = setTimeout(scheduleDrop, 900);
     }
 
     _stopSchedulers() {
       if (this.chimeTimer) clearTimeout(this.chimeTimer);
-      if (this.dropTimer) clearTimeout(this.dropTimer);
       this.chimeTimer = null;
-      this.dropTimer = null;
     }
 
     playWaterDrop(level = 0.14) {
@@ -157,10 +130,9 @@
     playFurinChime(level = null) {
       const ctx = this._ensureContext();
       if (!ctx) return;
-      const vol = level ?? Math.max(0.15, this.volumes.chime * 0.55);
+      const vol = level ?? Math.max(0.15, (this.volumes.chime ?? 0.36) * 0.55);
       const now = ctx.currentTime;
       const freq = FURIN_NOTES[Math.floor(Math.random() * FURIN_NOTES.length)];
-      // Fundamental + glassy inharmonic partial
       for (const [mult, amp, dec] of [[1, 1.0, 1.8], [2.76, 0.28, 0.85]]) {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
@@ -180,10 +152,9 @@
     playBambooKnock(level = null) {
       const ctx = this._ensureContext();
       if (!ctx) return;
-      const vol = level ?? Math.max(0.2, this.volumes.complete * 0.7);
+      const vol = level ?? Math.max(0.2, (this.volumes.complete ?? 0.55) * 0.7);
       const now = ctx.currentTime;
 
-      // Hollow bamboo knock
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'triangle';
@@ -197,7 +168,6 @@
       osc.start(now);
       osc.stop(now + 0.22);
 
-      // Gentle resonant water chime tail 160ms later
       const bell = ctx.createOscillator();
       const bg = ctx.createGain();
       bell.type = 'sine';
