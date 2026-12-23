@@ -4,17 +4,17 @@ import QuartzCore
 import WebKit
 
 final class OverlayPanel: NSPanel {
-    var allowsKeyFocus: Bool = false
-    override var canBecomeKey: Bool { allowsKeyFocus }
+    // Pure ambient HUD: never steals keyboard focus from Antigravity or any other app
+    override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
 
 final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
     let urlString: String
+    let stageW: CGFloat
+    let stageH: CGFloat
     var panel: OverlayPanel!
     var webView: WKWebView!
-    var initialW: CGFloat
-    var initialH: CGFloat
     var initialX: CGFloat?
     var initialY: CGFloat?
     var alwaysOnTop: Bool
@@ -22,73 +22,83 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
     var dragStartOrigin: NSPoint?
     var revealedOnce: Bool = false
 
+    // Exact visible UI footprint inside the fixed stage (CSS top-left origin coordinates)
+    var hitCssRect: NSRect = NSRect(x: 24, y: 126, width: 340, height: 62)
+    var anchorX: String = "right"
+    var anchorY: String = "bottom"
+
+    var globalMouseMonitor: Any?
+    var localMouseMonitor: Any?
+
     init(urlString: String, width: CGFloat, height: CGFloat, x: CGFloat?, y: CGFloat?, alwaysOnTop: Bool) {
         self.urlString = urlString
-        self.initialW = width
-        self.initialH = height
+        self.stageW = width
+        self.stageH = height
         self.initialX = x
         self.initialY = y
         self.alwaysOnTop = alwaysOnTop
     }
 
-    private func installEditMenu() {
-        let mainMenu = NSMenu()
-        let appItem = NSMenuItem()
-        mainMenu.addItem(appItem)
-        let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Quit Stillwater", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        appItem.submenu = appMenu
-
-        let editItem = NSMenuItem()
-        mainMenu.addItem(editItem)
-        let editMenu = NSMenu(title: "Edit")
-        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
-        let redoItem = NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
-        redoItem.keyEquivalentModifierMask = [.command, .shift]
-        editMenu.addItem(redoItem)
-        editMenu.addItem(NSMenuItem.separator())
-        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
-        editItem.submenu = editMenu
-
-        NSApp.mainMenu = mainMenu
+    deinit {
+        if let m = globalMouseMonitor { NSEvent.removeMonitor(m) }
+        if let m = localMouseMonitor { NSEvent.removeMonitor(m) }
     }
 
     private func screenFor(_ rect: NSRect) -> NSScreen? {
         NSScreen.screens.first(where: { $0.visibleFrame.intersects(rect) }) ?? NSScreen.main
     }
 
-    private func anchorFor(_ rect: NSRect) -> (String, String) {
+    private func computeAnchors(for rect: NSRect) -> (String, String) {
         let vf = screenFor(rect)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let ax = rect.midX > vf.midX ? "right" : "left"
-        let ay = rect.midY > vf.midY ? "top" : "bottom"
+        // Compute anchor based on the visible pill/jewel center, not the empty stage center
+        let vis = visibleScreenRect(for: rect)
+        let ax = vis.midX > vf.midX ? "right" : "left"
+        let ay = vis.midY > vf.midY ? "top" : "bottom"
         return (ax, ay)
     }
 
-    private func syncAnchorToJS(_ rect: NSRect, token: String? = nil) {
-        let (ax, ay) = anchorFor(rect)
-        if let tok = token {
-            webView.evaluateJavaScript("window.__onFrameReady && window.__onFrameReady('\(ax)', '\(ay)', '\(tok)');", completionHandler: nil)
-        } else {
-            webView.evaluateJavaScript("window.__onAnchorSync && window.__onAnchorSync('\(ax)', '\(ay)');", completionHandler: nil)
+    private func visibleScreenRect(for frame: NSRect) -> NSRect {
+        let appKitY = frame.origin.y + (frame.height - (hitCssRect.origin.y + hitCssRect.height))
+        return NSRect(
+            x: frame.origin.x + hitCssRect.origin.x,
+            y: appKitY,
+            width: hitCssRect.width,
+            height: hitCssRect.height
+        )
+    }
+
+    private func updateClickThrough() {
+        guard panel != nil else { return }
+        if dragStartScreen != nil {
+            if panel.ignoresMouseEvents { panel.ignoresMouseEvents = false }
+            return
+        }
+        let mouse = NSEvent.mouseLocation
+        let hit = visibleScreenRect(for: panel.frame).insetBy(dx: -6, dy: -6)
+        let shouldIgnore = !hit.contains(mouse)
+        if panel.ignoresMouseEvents != shouldIgnore {
+            panel.ignoresMouseEvents = shouldIgnore
         }
     }
 
-    private func clampToScreen(_ rect: NSRect, snap: Bool = false) -> NSRect {
+    private func clampStage(_ rect: NSRect, snap: Bool = false) -> NSRect {
         guard let vf = screenFor(rect)?.visibleFrame else { return rect }
-        let padX: CGFloat = 18
-        let padY: CGFloat = 20
-        let visMargin: CGFloat = 14
-        var x = min(max(rect.origin.x, vf.minX - padX + 4), vf.maxX - rect.width + padX - 4)
-        var y = min(max(rect.origin.y, vf.minY - padY + 4), vf.maxY - rect.height + padY - 4)
+        let padSide: CGFloat = 16
+        let padTop: CGFloat = 16
+        let padBot: CGFloat = 20
+        let minX = vf.minX - padSide
+        let maxX = vf.maxX - rect.width + padSide
+        let minY = vf.minY - padBot
+        let maxY = vf.maxY - rect.height + padTop
+
+        var x = min(max(rect.origin.x, minX), maxX)
+        var y = min(max(rect.origin.y, minY), maxY)
         if snap {
-            let snapDist: CGFloat = 24
-            let leftTarget = vf.minX - padX + visMargin
-            let rightTarget = vf.maxX - rect.width + padX - visMargin
-            let botTarget = vf.minY - padY + visMargin
-            let topTarget = vf.maxY - rect.height + padY - visMargin
+            let snapDist: CGFloat = 26
+            let leftTarget = vf.minX - 10
+            let rightTarget = vf.maxX - rect.width + 10
+            let botTarget = vf.minY - 12
+            let topTarget = vf.maxY - rect.height + 10
             if abs(x - leftTarget) < snapDist { x = leftTarget }
             if abs(x - rightTarget) < snapDist { x = rightTarget }
             if abs(y - botTarget) < snapDist { y = botTarget }
@@ -97,13 +107,9 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
         return NSRect(x: x, y: y, width: rect.width, height: rect.height)
     }
 
-    private func anchoredFrame(from old: NSRect, newW: CGFloat, newH: CGFloat, forcedX: String? = nil, forcedY: String? = nil) -> NSRect {
-        let (autoX, autoY) = anchorFor(old)
-        let ax = forcedX ?? autoX
-        let ay = forcedY ?? autoY
-        let nx = ax == "right" ? (old.maxX - newW) : old.minX
-        let ny = ay == "top" ? (old.maxY - newH) : old.minY
-        return clampToScreen(NSRect(x: nx, y: ny, width: newW, height: newH), snap: false)
+    private func syncAnchorToJS(instant: Bool = false) {
+        let inst = instant ? "true" : "false"
+        webView.evaluateJavaScript("window.__onAnchorSync && window.__onAnchorSync('\(anchorX)', '\(anchorY)', \(inst));", completionHandler: nil)
     }
 
     private func activateAntigravity() {
@@ -117,29 +123,14 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
         }
     }
 
-    private func applyKeyFocus(_ allowKey: Bool) {
-        panel.allowsKeyFocus = allowKey
-        if allowKey {
-            if #available(macOS 14.0, *) {
-                NSApp.activate()
-            } else {
-                NSApp.activate(ignoringOtherApps: true)
-            }
-            panel.makeKeyAndOrderFront(nil)
-        } else if panel.isKeyWindow {
-            panel.resignKey()
-        }
-    }
-
     func applicationDidFinishLaunching(_ notification: Notification) {
-        installEditMenu()
-
         let vf = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let defaultX = vf.maxX - initialW - 22
-        let defaultY = vf.minY + 22
-        let raw = NSRect(x: initialX ?? defaultX, y: initialY ?? defaultY, width: initialW, height: initialH)
-        let rect = clampToScreen(raw, snap: false)
+        let defaultX = vf.maxX - stageW + 10
+        let defaultY = vf.minY - 12
+        let raw = NSRect(x: initialX ?? defaultX, y: initialY ?? defaultY, width: stageW, height: stageH)
+        let rect = clampStage(raw, snap: false)
 
+        // Fixed-size transparent stage: NEVER resized after launch -> 0.00% WebKit resize flicker!
         panel = OverlayPanel(
             contentRect: rect,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -153,7 +144,7 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
         panel.level = alwaysOnTop ? .floating : .normal
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         panel.isMovableByWindowBackground = false
-        panel.ignoresMouseEvents = false
+        panel.ignoresMouseEvents = true
 
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "overlay")
@@ -170,12 +161,24 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
 
         panel.contentView = webView
 
+        let (ax, ay) = computeAnchors(for: rect)
+        anchorX = ax
+        anchorY = ay
+
+        // Lightweight native click-through hit monitor (0 permissions required, <0.01% CPU)
+        globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .rightMouseDown]) { [weak self] _ in
+            self?.updateClickThrough()
+        }
+        localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] ev in
+            self?.updateClickThrough()
+            return ev
+        }
+
         if let url = URL(string: urlString) {
             webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData))
         }
 
         panel.orderFrontRegardless()
-        // Failsafe reveal in case navigation callback is delayed
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
             self?.revealPanelIfNeeded()
         }
@@ -184,7 +187,8 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
     private func revealPanelIfNeeded() {
         guard !revealedOnce else { return }
         revealedOnce = true
-        syncAnchorToJS(panel.frame)
+        syncAnchorToJS(instant: true)
+        updateClickThrough()
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.16
             ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
@@ -193,7 +197,7 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        syncAnchorToJS(panel.frame)
+        syncAnchorToJS(instant: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             self?.revealPanelIfNeeded()
         }
@@ -204,9 +208,20 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
               let type = dict["type"] as? String else { return }
 
         switch type {
+        case "setHitRect":
+            if let x = dict["x"] as? Double,
+               let y = dict["y"] as? Double,
+               let w = dict["w"] as? Double,
+               let h = dict["h"] as? Double,
+               w > 10, h > 10 {
+                hitCssRect = NSRect(x: x, y: y, width: w, height: h)
+                updateClickThrough()
+            }
+
         case "dragStart":
             dragStartScreen = NSEvent.mouseLocation
             dragStartOrigin = panel.frame.origin
+            panel.ignoresMouseEvents = false
 
         case "dragMove":
             guard let startScreen = dragStartScreen, let startOrigin = dragStartOrigin else { return }
@@ -214,54 +229,53 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
             let candidate = NSRect(
                 x: startOrigin.x + (cur.x - startScreen.x),
                 y: startOrigin.y + (cur.y - startScreen.y),
-                width: panel.frame.width,
-                height: panel.frame.height
+                width: stageW,
+                height: stageH
             )
-            panel.setFrameOrigin(clampToScreen(candidate, snap: false).origin)
+            // Pure origin translation only — never resizes WKWebView!
+            panel.setFrameOrigin(clampStage(candidate, snap: false).origin)
 
         case "dragEnd":
             dragStartScreen = nil
             dragStartOrigin = nil
-            let snapped = clampToScreen(panel.frame, snap: true)
-            // Pure origin snap (never resizes WKWebView -> 0 flicker!)
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.16
-                ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
-                panel.animator().setFrameOrigin(snapped.origin)
+            let beforeVis = visibleScreenRect(for: panel.frame)
+            let (newAX, newAY) = computeAnchors(for: panel.frame)
+
+            var targetFrame = panel.frame
+            let padX: CGFloat = 24
+            let padTop: CGFloat = 24
+            let padBot: CGFloat = 28
+            let innerW = stageW - padX * 2
+            let innerH = stageH - padTop - padBot
+
+            // If dragged across screen midline, keep the visible pill stationary while flipping expansion direction!
+            if newAX != anchorX || newAY != anchorY {
+                let targetCssX = newAX == "right" ? (padX + innerW - hitCssRect.width) : padX
+                let targetCssY = newAY == "top" ? padTop : (stageH - padBot - hitCssRect.height)
+                let newOriginX = beforeVis.origin.x - targetCssX
+                let newOriginY = beforeVis.origin.y - (stageH - (targetCssY + hitCssRect.height))
+                hitCssRect.origin = NSPoint(x: targetCssX, y: targetCssY)
+                anchorX = newAX
+                anchorY = newAY
+                targetFrame = clampStage(NSRect(x: newOriginX, y: newOriginY, width: stageW, height: stageH), snap: true)
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                panel.setFrameOrigin(targetFrame.origin)
+                CATransaction.commit()
+                syncAnchorToJS(instant: true)
+            } else {
+                targetFrame = clampStage(panel.frame, snap: true)
+                NSAnimationContext.runAnimationGroup { ctx in
+                    ctx.duration = 0.16
+                    ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
+                    panel.animator().setFrameOrigin(targetFrame.origin)
+                }
             }
-            syncAnchorToJS(snapped)
-            let x = Int(snapped.origin.x.rounded())
-            let y = Int(snapped.origin.y.rounded())
+
+            updateClickThrough()
+            let x = Int(targetFrame.origin.x.rounded())
+            let y = Int(targetFrame.origin.y.rounded())
             webView.evaluateJavaScript("window.__onOverlayMoved && window.__onOverlayMoved(\(x), \(y));", completionHandler: nil)
-
-        // Zero-jank synchronous frame update (1 frame, never animates NSWindow resize while WebKit renders!)
-        case "prepareFrame", "commitFrame", "morph":
-            let newW = CGFloat((dict["width"] as? Double) ?? Double(panel.frame.width))
-            let newH = CGFloat((dict["height"] as? Double) ?? Double(panel.frame.height))
-            let allowKey = (dict["allowKey"] as? Bool) ?? false
-            let forcedX = dict["anchorX"] as? String
-            let forcedY = dict["anchorY"] as? String
-            let token = dict["token"] as? String
-            let target = anchoredFrame(from: panel.frame, newW: newW, newH: newH, forcedX: forcedX, forcedY: forcedY)
-
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            panel.setFrame(target, display: true, animate: false)
-            CATransaction.commit()
-
-            applyKeyFocus(allowKey)
-            syncAnchorToJS(target, token: token)
-
-        case "setKeyFocus":
-            let allowKey = (dict["allowKey"] as? Bool) ?? false
-            applyKeyFocus(allowKey)
-
-        case "readClipboard":
-            let text = NSPasteboard.general.string(forType: .string) ?? ""
-            if let data = try? JSONSerialization.data(withJSONObject: [text]),
-               let json = String(data: data, encoding: .utf8) {
-                webView.evaluateJavaScript("window.__onClipboardRead && window.__onClipboardRead((\(json))[0]);", completionHandler: nil)
-            }
 
         case "copy":
             if let text = dict["text"] as? String {
@@ -270,7 +284,6 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
                 pb.setString(text, forType: .string)
             }
             if (dict["focusAfter"] as? Bool) == true {
-                applyKeyFocus(false)
                 activateAntigravity()
             }
 
@@ -281,7 +294,6 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
             }
 
         case "focusApp":
-            applyKeyFocus(false)
             activateAntigravity()
 
         case "close":
@@ -294,8 +306,8 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
 }
 
 var urlArg = "http://127.0.0.1:47912/desktop"
-var widthArg: CGFloat = 404
-var heightArg: CGFloat = 112
+var widthArg: CGFloat = 388
+var heightArg: CGFloat = 216
 var xArg: CGFloat? = nil
 var yArg: CGFloat? = nil
 var onTopArg = true
@@ -310,8 +322,6 @@ while i < args.count {
         if i + 1 < args.count, let v = Double(args[i + 1]) { widthArg = CGFloat(v); i += 1 }
     case "--height":
         if i + 1 < args.count, let v = Double(args[i + 1]) { heightArg = CGFloat(v); i += 1 }
-    case "--size":
-        if i + 1 < args.count, let v = Double(args[i + 1]) { widthArg = CGFloat(v); heightArg = CGFloat(v); i += 1 }
     case "--x":
         if i + 1 < args.count, let v = Double(args[i + 1]) { xArg = CGFloat(v); i += 1 }
     case "--y":

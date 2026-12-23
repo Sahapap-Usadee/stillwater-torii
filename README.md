@@ -11,13 +11,13 @@
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 [![Hooks: Zero-Token](https://img.shields.io/badge/hooks-Zero--Token-1d5b6f.svg)](#zero-token-lifecycle-and-privacy)
 
-[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Stillwater Studio](#stillwater-studio-side-pane) · [Floating Companion](#dynamic-sanctuary-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.1.0/stillwater-torii-live-toggle.mp4)
+[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Stillwater Studio](#stillwater-studio-side-pane) · [Floating Companion](#minimal-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.0/stillwater-torii-live-toggle.mp4)
 
 <br />
 
 <img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii switching between Morning Low Tide (Light) and Moonlit Basalt (Dark) inside Google Antigravity" width="100%" />
 
-*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, the Stillwater Studio Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.1.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.1.0/stillwater-torii-demo.mp4) from release v4.1.0.*
+*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, the Stillwater Studio Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.0/stillwater-torii-demo.mp4) from release v5.0.0.*
 
 </div>
 
@@ -91,17 +91,17 @@ Stillwater Studio pairs a full-bleed 2x Retina living pond stage with three deve
 - **Files (Session Footprint).** Extracts every file edited, created, or read plus terminal commands run in the current session directly from the incremental transcript tail. Filter by **Changed** (`M`/`A` badges with touch counts), **Read** (`R`), or **Cmds** with one-click copy for any file path or shell command, plus a one-click **Handoff** button that copies a structured Markdown summary of modified files and context stats for PR descriptions, commit notes, or `/compact`.
 - **Sanctuary (Deep-Work Studio).** Combines a compact `15m / 25m / 50m` **Focus Timer** with a glowing ember progress bar (synced live with the floating companion), an offline procedural **Zen Soundscape** (Shallow Tide, Glass Furin Chime, and Bamboo Shishi-odoshi Knock synthesized via Web Audio API with inline preview buttons), **Floating Companion** controls, and lightweight preferences.
 
-## Dynamic Sanctuary (floating companion)
+## Minimal floating companion
 
-<img src="docs/overlay-morph-states.webp" alt="Dynamic Sanctuary macOS native floating overlay showing Dynamic Pill in Light and Dark modes, constant-height Command Drawer with Live Activity, Session Files, and Prompt Queue tabs, and Compact Jewels" width="100%" />
+<img src="docs/overlay-morph-states.webp" alt="Stillwater macOS native floating companion showing Slim Ambient Pill in Light and Dark modes, Minimal Quick Peek, and Compact Jewels" width="100%" />
 
-Built as a borderless native macOS Swift floating window (`NSPanel` + `WKWebView`), Dynamic Sanctuary stays visible across Spaces without stealing keyboard focus and mirrors Antigravity's Light and Dark appearance automatically. Instead of animating native `NSWindow` frame resizes (which causes WebKit reflow jitter and canvas flicker), it synchronizes screen-edge anchors and runs pure GPU spring transitions over a fixed-HiDPI pond canvas:
+Built as a borderless native macOS Swift window (`NSPanel` + `WKWebView`), the floating companion acts as a quiet peripheral HUD while you work in other apps without duplicating the Side Pane or stealing keyboard focus. The window allocates one fixed `388 x 216` transparent stage with automatic cursor click-through so `WKWebView` never resizes during transitions, eliminating macOS resize flicker completely while morphing with GPU spring physics across three minimal states:
 
 | State | Footprint | Capabilities |
 | :--- | :---: | :--- |
-| **Dynamic Pill** | `360 x 68` | Live human-readable agent step (`Edited StillwaterOverlay.swift`, `Reflecting`, `Task complete`), inline turn stopwatch, context progress meter, token count, burn-rate forecast (`~N left`), fixed-HiDPI Maiden/Koi jewel, and one-click buttons for Command Drawer, Jump to Antigravity, and Compact Jewel mode. |
-| **Command Drawer** | `360 x 444` | Constant-height Mission HUD expanding away from the nearest screen edge with a GPU sliding 3-tab hub: **Live** (4-step filtered hook stream, one-click `/compact` jump highlighted when headroom gets low, and one-click `Copy Handoff` Markdown summary), **Files** (modified/created session files and terminal commands with one-click path or command copy from any app), and **Queue** (persistent next-prompt draft with native macOS `Cmd+C/V/A/Z`, one-click `+ Paste` via `NSPasteboard`, `Copy & Jump` on `Cmd+Enter`, and a horizontal pinned snippet strip), plus clickable telemetry tiles, a synced `15m / 25m / 50m` **Focus Timer** with ember progress bar, and a 3-control deck (`Maiden / Koi / Pulse`, `Sound`, `Ghost`). |
-| **Compact Jewel** | `S` / `M` / `L` | Minimal circular desktop sentinel with three switchable styles: **Maiden** (live micro-pond framed by the context ring), **Koi** (open shallow-water koi pool), and **Liquid Pulse** (0 fps canvas-paused glass gauge). Optionally auto-reveals into the Pill for 5 seconds when a turn completes. |
+| **Compact Jewel** | `88 / 104 / 124 px` | Pure circular liquid-glass sentinel with three switchable styles: **Maiden** (live portrait micro-pond), **Koi** (open shallow-water koi pool), and **Liquid Pulse** (0 fps canvas-paused glass gauge), framed by the live context ring and orbiting active comet. Optionally auto-reveals into the Pill for 5 seconds when a turn finishes. |
+| **Slim Ambient Pill** | `340 x 62` | Glanceable two-line capsule showing live agent action (`Edited StillwaterOverlay.swift`, `Reflecting`, `Task complete`), inline turn stopwatch, context percentage, token headroom (`~N left`), a 2.5px liquid progress bar, and two clean actions: **Jump to Antigravity** and **Quick Peek**. |
+| **Minimal Quick Peek** | `340 x 150` | Expands `+88px` away from the nearest screen edge with zero window resize. Surfaces two high-signal developer actions (**`/compact`** copy-and-jump highlighted when headroom gets low, and one-click **`Copy Handoff`** Markdown summary) over a compact ambient bar (**Focus `25:00`** toggle, **Jewel** mode, **Visual** cycler, **Sound**, **Ghost**, and **Hide**). |
 
 ## Zero-token lifecycle, performance, and privacy
 
@@ -110,7 +110,7 @@ Six lightweight lifecycle hooks in [`hooks.json`](hooks.json) (`SessionStart`, `
 - **Zero model tokens consumed.** The sidecar sets `allows_user_interactions: false` and hooks only write local activity metadata (`scripts/hook-bridge.mjs`). Nothing is injected into system instructions, user prompts, or tool results.
 - **Low-overhead local engine.** `scripts/context-reader.mjs` tails only newly appended transcript bytes (`O(new bytes)`) with cached path resolution (`~0.2 ms` JS overhead on cache hits), `sidecars/sanctuary/main.mjs` caches JSON and static assets by `(mtimeMs, size)` and supports a `?since=<rev>` unchanged fast-path (`~160 bytes`), and both UI clients use adaptive polling (`800 ms` active, `2400 ms` idle, paused when hidden) with Eco Frame Pacing (`30 fps` calm idle, `60 fps` active, `0 fps` when hidden or in Liquid Pulse mode).
 - **Hardened loopback-only bridge.** The internal HTTP server serving the native macOS overlay binds exclusively to `127.0.0.1` on an ephemeral port and enforces strict `Host` matching, same-origin checks, a 192-bit per-session cryptographic token, a 64 KiB request cap, and a static file allowlist.
-- **Private local state.** Preferences, prompt drafts, and pinned snippets stay outside the plugin folder under `~/.stillwater-sanctuary/`.
+- **Private local state.** Preferences and local hook metadata stay outside the plugin folder under `~/.stillwater-sanctuary/`.
 
 ### Platform support and building the macOS binary
 

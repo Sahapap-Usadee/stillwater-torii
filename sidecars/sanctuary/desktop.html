@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stillwater Dynamic Sanctuary</title>
+  <title>Stillwater Floating Companion</title>
   <link rel="stylesheet" href="/desktop.css">
 </head>
 <body>
@@ -15,12 +15,12 @@
        data-ghost="false"
        data-anchor-x="right"
        data-anchor-y="bottom"
-       style="--orb-vis: 116px">
+       style="--orb-vis: 104px">
 
     <div class="island-surface" id="island-surface">
 
-      <!-- === TOP INTERACTIVE BAND (scales smoothly across Jewel, Pill, and Drawer) === -->
-      <div class="top-band" id="drag-handle">
+      <!-- === SLIM AMBIENT PILL / JEWEL BAND === -->
+      <div class="pill-band" id="drag-handle">
         <div class="jewel-slot" id="jewel-slot" title="Drag to move · Tap jewel to interact · Double-click to jump to Antigravity">
           <svg class="precision-ring" viewBox="0 0 120 120" aria-hidden="true">
             <defs>
@@ -68,206 +68,107 @@
             <div class="jewel-gloss" aria-hidden="true"></div>
           </div>
 
-          <button class="orb-expand-fab" id="btn-orb-expand" type="button" title="Expand Dynamic Pill">
+          <button class="orb-expand-fab" id="btn-orb-expand" type="button" title="Expand Slim Pill">
             <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 10.5L8 7.5L11 10.5M5 6.5L8 3.5L11 6.5"/>
             </svg>
           </button>
         </div>
 
-        <!-- === LIVE TELEMETRY HEADER === -->
-        <div class="telemetry-head">
-          <div class="tele-row-top">
+        <!-- Glanceable 2-Line Telemetry -->
+        <div class="tele-core">
+          <div class="tele-top">
             <span class="state-dot" aria-hidden="true"></span>
             <span class="tele-title" id="tele-title">Stillwater · Ready</span>
             <span class="tele-clock mono" id="tele-clock" hidden>00:00</span>
           </div>
-          <div class="tele-row-sub">
+          <div class="tele-sub">
             <span class="mono tele-pct" id="tele-pct">0%</span>
             <span class="tele-sep">·</span>
-            <span class="mono tele-tokens" id="tele-tokens">0/512k</span>
-            <span class="tele-sep tele-extra-sep">·</span>
-            <span class="mono tele-extra" id="tele-extra">0 overhead</span>
+            <span class="mono" id="tele-tokens">0/512k</span>
+            <span class="tele-sep">·</span>
+            <span class="mono" id="tele-extra">0 overhead</span>
           </div>
           <div class="liquid-meter" aria-hidden="true">
             <div class="liquid-fill" id="liquid-fill" style="width: 2%"></div>
           </div>
         </div>
 
-        <!-- === QUICK ACTIONS === -->
-        <div class="head-actions">
-          <button class="glass-ico" id="btn-drawer-toggle" type="button" title="Toggle Command Drawer">
-            <svg class="ico-grid" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2.5" y="2.5" width="4.4" height="4.4" rx="1.2"/>
-              <rect x="9.1" y="2.5" width="4.4" height="4.4" rx="1.2"/>
-              <rect x="2.5" y="9.1" width="4.4" height="4.4" rx="1.2"/>
-              <rect x="9.1" y="9.1" width="4.4" height="4.4" rx="1.2"/>
-            </svg>
-            <svg class="ico-collapse" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4.2 9.6L8 5.8L11.8 9.6"/>
-            </svg>
-          </button>
+        <!-- Clean 2-Button Pill Actions -->
+        <div class="pill-actions">
           <button class="glass-ico" id="btn-focus-app" type="button" title="Jump to Antigravity">
-            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5.5 3.5H12.5V10.5M12.5 3.5L3.5 12.5"/>
             </svg>
           </button>
-          <button class="glass-ico" id="btn-collapse-orb" type="button" title="Collapse to Compact Jewel">
-            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="8" cy="8" r="4.8"/>
-              <circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/>
-            </svg>
-          </button>
-          <button class="glass-ico ico-close only-drawer" id="btn-close-overlay" type="button" title="Hide Floating Companion">
-            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-              <path d="M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8"/>
+          <button class="glass-ico btn-peek" id="btn-peek-toggle" type="button" aria-pressed="false" title="Quick Peek">
+            <svg class="ico-chevron" viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.2 6.4L8 10.2L11.8 6.4"/>
             </svg>
           </button>
         </div>
       </div>
 
-      <!-- === CONSTANT-HEIGHT MISSION COMMAND DRAWER === -->
-      <div class="drawer-body" id="drawer-body">
-
-        <!-- 1. Interactive Tonal Telemetry Trio -->
-        <div class="metric-tiles">
-          <button class="tile tile-btn" id="tile-ctx" type="button" title="Click to copy /compact">
-            <span class="tile-k">Context</span>
-            <span class="tile-v mono" id="tile-ctx-val">0.0%</span>
-            <span class="tile-sub mono" id="tile-ctx-sub">512k free</span>
-          </button>
-          <div class="tile">
-            <span class="tile-k">Cache Hit</span>
-            <span class="tile-v mono" id="tile-cache-val">—</span>
-            <span class="tile-sub mono" id="tile-cache-sub">0 saved</span>
-          </div>
-          <button class="tile tile-btn" id="tile-files" type="button" title="Jump to modified session files">
-            <span class="tile-k">Footprint</span>
-            <span class="tile-v mono" id="tile-files-val">0 edited</span>
-            <span class="tile-sub mono" id="tile-files-sub">0t · 0 tools</span>
-          </button>
-        </div>
-
-        <!-- 2. 3-Tab GPU Sliding Mission Hub (Live | Files | Queue) -->
-        <div class="drawer-section hub-section" id="hub-section" data-hub="live">
-          <div class="sec-head">
-            <div class="hub-tabs" id="hub-tabs" role="tablist" aria-label="Mission hub" style="--hub-idx: 0">
-              <span class="hub-slider" aria-hidden="true"></span>
-              <button class="hub-tab is-on" id="tab-live" role="tab" aria-selected="true" data-hub-tab="live" type="button">
-                <span class="hub-live-dot" aria-hidden="true"></span>
-                <span>Live</span>
-              </button>
-              <button class="hub-tab" id="tab-files" role="tab" aria-selected="false" data-hub-tab="files" type="button">
-                <span>Files</span>
-                <span class="hub-count mono" id="files-badge" hidden>0</span>
-              </button>
-              <button class="hub-tab" id="tab-queue" role="tab" aria-selected="false" data-hub-tab="queue" type="button">
-                <span>Queue</span>
-                <span class="hub-count mono" id="queue-badge" hidden>0</span>
-              </button>
-            </div>
-
-            <div class="hub-head-right">
-              <div class="micro-seg only-files" role="group" aria-label="Filter footprint">
-                <button class="micro-btn is-on" data-ov-fp="changed" type="button">Edited</button>
-                <button class="micro-btn" data-ov-fp="commands" type="button">Cmds</button>
-              </div>
-              <button class="mini-ghost only-queue" id="btn-paste-clip" type="button" title="Insert current macOS clipboard into prompt">+ Paste</button>
-              <span class="sec-hint only-live" id="hub-feedback">Hooks live</span>
-            </div>
-          </div>
-
-          <!-- Pane A: Real-Time Filtered Activity Stream + High-Utility Dev Actions -->
-          <div class="hub-pane" id="pane-live">
-            <ul class="live-feed" id="live-feed">
-              <li class="live-empty">Watching Antigravity hooks in real time (0 tokens).</li>
-            </ul>
-            <div class="smart-actions">
-              <button class="btn-soft btn-compact" id="btn-quick-compact" type="button" title="Copy /compact and jump straight to Antigravity">
-                <span class="mono">/compact</span>
-                <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5.5 3.5H12.5V10.5M12.5 3.5L3.5 12.5"/>
-                </svg>
-              </button>
-              <button class="btn-soft btn-handoff" id="btn-quick-handoff" type="button" title="Copy Markdown session summary (modified files, commands, context)">
-                <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="5" y="4.5" width="8" height="9.5" rx="1.4"/>
-                  <path d="M11 4.5V3.2A1.2 1.2 0 0 0 9.8 2H3.7A1.2 1.2 0 0 0 2.5 3.2v7.6A1.2 1.2 0 0 0 3.7 12H5"/>
-                </svg>
-                <span id="ov-handoff-lbl">Copy Handoff</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Pane B: Floating Session Footprint (1-Click Path / Command Copy From Any App) -->
-          <div class="hub-pane" id="pane-files" hidden>
-            <ul class="ov-fp-list" id="ov-fp-list">
-              <li class="live-empty">Files edited or commands run in this session appear here.</li>
-            </ul>
-          </div>
-
-          <!-- Pane C: Next Prompt Queue + Clipboard Grab + Horizontal Pinned Snippets -->
-          <div class="hub-pane" id="pane-queue" hidden>
-            <textarea id="scratch-input" class="scratch-input" rows="3" placeholder="Queue your next prompt or paste a stack trace while Antigravity runs…"></textarea>
-            <div class="scratch-actions">
-              <button class="btn-accent" id="btn-copy-jump" type="button" title="Copy prompt to clipboard and focus Antigravity (Cmd+Enter)">
-                <span>Copy &amp; Jump</span>
-                <kbd class="kbd-hint">⌘↵</kbd>
-              </button>
-              <button class="btn-soft" id="btn-copy-only" type="button">Copy</button>
-              <button class="btn-soft" id="btn-pin-note" type="button" title="Save as 1-click pinned snippet">Pin</button>
-            </div>
-            <div class="pin-strip" id="pin-list" hidden></div>
-          </div>
-        </div>
-
-        <!-- 3. Focus Timer + Glowing Ember Progress -->
-        <div class="drawer-section focus-section" id="focus-section">
-          <div class="focus-bar">
-            <div class="focus-left">
-              <span class="sec-title">Focus</span>
-              <span class="focus-readout mono" id="drawer-focus-clock">25:00</span>
-            </div>
-            <div class="focus-right">
-              <div class="seg-track" role="group" aria-label="Focus duration">
-                <button class="seg-btn" data-fmin="15" type="button">15m</button>
-                <button class="seg-btn is-on" data-fmin="25" type="button">25m</button>
-                <button class="seg-btn" data-fmin="50" type="button">50m</button>
-              </div>
-              <button class="btn-accent btn-xs" id="btn-drawer-focus" type="button">Start</button>
-            </div>
-          </div>
-          <div class="ember-track" aria-hidden="true">
-            <div class="ember-fill" id="ov-focus-fill" style="width: 100%"></div>
-          </div>
-        </div>
-
-        <!-- 4. Clean 3-Control Deck -->
-        <div class="control-deck">
-          <button class="deck-chip" id="btn-style-cycle" type="button" title="Cycle Jewel visual: Maiden, Koi, or Liquid Pulse">
-            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="8" cy="8" r="5"/>
-              <circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none"/>
+      <!-- === MINIMAL QUICK PEEK (+88px PURE GPU SPRING, ZERO RESIZE!) === -->
+      <div class="peek-body" id="peek-body">
+        <!-- Row 1: Two High-Signal Developer Actions -->
+        <div class="peek-actions">
+          <button class="peek-btn btn-compact" id="btn-quick-compact" type="button" title="Copy /compact and jump to Antigravity">
+            <span class="mono" id="compact-lbl">/compact</span>
+            <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5.5 3.5H12.5V10.5M12.5 3.5L3.5 12.5"/>
             </svg>
-            <span id="style-lbl">Maiden</span>
           </button>
-          <button class="deck-chip" id="btn-audio-toggle" type="button" aria-pressed="false" title="Toggle offline Zen Soundscape">
-            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2.5 6.5h2.5l3.2-2.8v8.6L5 9.5H2.5V6.5Z"/>
-              <path d="M10.8 5.8a2.8 2.8 0 0 1 0 4.4M12.6 4.2a5 5 0 0 1 0 7.6"/>
+          <button class="peek-btn" id="btn-quick-handoff" type="button" title="Copy Markdown summary of modified files and context">
+            <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="4.5" width="8" height="9.5" rx="1.4"/>
+              <path d="M11 4.5V3.2A1.2 1.2 0 0 0 9.8 2H3.7A1.2 1.2 0 0 0 2.5 3.2v7.6A1.2 1.2 0 0 0 3.7 12H5"/>
             </svg>
-            <span id="audio-lbl">Sound</span>
-          </button>
-          <button class="deck-chip" id="btn-ghost-toggle" type="button" aria-pressed="false" title="Ghost Mode: fade to 56% opacity while resting">
-            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2.5 8s2.2-3.6 5.5-3.6S13.5 8 13.5 8s-2.2 3.6-5.5 3.6S2.5 8 2.5 8Z"/>
-              <circle cx="8" cy="8" r="1.5"/>
-            </svg>
-            <span>Ghost</span>
+            <span id="handoff-lbl">Copy Handoff</span>
           </button>
         </div>
 
+        <!-- Row 2: Minimal Ambient Strip (Focus + Jewel + Visual + Sound + Ghost + Hide) -->
+        <div class="ambient-strip">
+          <button class="focus-pill" id="btn-focus-toggle" type="button" aria-pressed="false" title="Start or pause Focus Timer">
+            <span class="focus-dot" aria-hidden="true"></span>
+            <span class="focus-txt mono" id="peek-focus-clock">25:00</span>
+            <span class="focus-bar" aria-hidden="true"><span class="focus-bar-fill" id="peek-focus-fill" style="width: 100%"></span></span>
+          </button>
+
+          <div class="ambient-icons">
+            <button class="mini-ico" id="btn-collapse-orb" type="button" title="Collapse to Compact Jewel">
+              <svg viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
+                <circle cx="8" cy="8" r="4.8"/>
+                <circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/>
+              </svg>
+            </button>
+            <button class="mini-ico" id="btn-style-cycle" type="button" title="Visual: Maiden (click to cycle)">
+              <svg viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 2.5L9.4 6.6L13.5 8L9.4 9.4L8 13.5L6.6 9.4L2.5 8L6.6 6.6L8 2.5Z"/>
+              </svg>
+            </button>
+            <button class="mini-ico" id="btn-audio-toggle" type="button" aria-pressed="false" title="Toggle offline Zen Soundscape">
+              <svg viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.5 6.5h2.5l3.2-2.8v8.6L5 9.5H2.5V6.5Z"/>
+                <path d="M10.8 5.8a2.8 2.8 0 0 1 0 4.4M12.6 4.2a5 5 0 0 1 0 7.6"/>
+              </svg>
+            </button>
+            <button class="mini-ico" id="btn-ghost-toggle" type="button" aria-pressed="false" title="Ghost Mode: calm 52% opacity while resting">
+              <svg viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.5 8s2.2-3.6 5.5-3.6S13.5 8 13.5 8s-2.2 3.6-5.5 3.6S2.5 8 2.5 8Z"/>
+                <circle cx="8" cy="8" r="1.5"/>
+              </svg>
+            </button>
+            <button class="mini-ico ico-close" id="btn-close-overlay" type="button" title="Hide Floating Companion">
+              <svg viewBox="0 0 16 16" width="11.5" height="11.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <path d="M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8"/>
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
+
     </div>
   </div>
 

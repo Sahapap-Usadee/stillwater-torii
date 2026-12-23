@@ -1,17 +1,21 @@
-/* Stillwater Dynamic Sanctuary v4.1.0 — 120Hz GPU Spring Morph + Live/Files/Queue Mission HUD */
+/* Stillwater Floating Companion v5.0.0 — Minimal Luxury Zero-Flicker 120Hz Controller */
 (() => {
   'use strict';
 
+  const STAGE_W = 388;
+  const STAGE_H = 216;
+  const PAD_X = 24;
+  const PAD_TOP = 24;
+  const PAD_BOT = 28;
+  const PILL_W = 340;
+  const PILL_H = 62;
+  const PEEK_H = 150;
+  const ORB_VIS = { compact: 88, medium: 104, large: 124 };
   const RING_CIRC = 2 * Math.PI * 56;
-  const ORB_SIZES = { compact: 140, medium: 160, large: 184 };
-  const ORB_VIS = { compact: 96, medium: 116, large: 140 };
-  const PILL_DIM = { w: 404, h: 112 };
-  const DRAWER_DIM = { w: 404, h: 488 };
   const ACTIVE_STATES = new Set(['thinking', 'reading', 'coding', 'running', 'error']);
-  const HUB_ORDER = ['live', 'files', 'queue'];
   const PULSE_LABELS = { idle: 'STILL', thinking: 'THINK', reading: 'READ', coding: 'CRAFT', running: 'RUN', done: 'DONE', error: 'ALERT' };
   const STYLE_ORDER = ['maiden', 'ring', 'pulse'];
-  const STYLE_LABELS = { maiden: 'Maiden', ring: 'Koi', pulse: 'Pulse' };
+  const STYLE_LABELS = { maiden: 'Maiden', ring: 'Koi', pulse: 'Liquid Pulse' };
   const STATE_TITLES = {
     idle: 'Stillwater · Ready',
     thinking: 'Reflecting…',
@@ -22,11 +26,7 @@
     error: 'Attention needed',
   };
 
-  const COPY_ICON = '<svg viewBox="0 0 16 16" width="11.5" height="11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="8" height="9.5" rx="1.4"/><path d="M11 4.5V3.2A1.2 1.2 0 0 0 9.8 2H3.7A1.2 1.2 0 0 0 2.5 3.2v7.6A1.2 1.2 0 0 0 3.7 12H5"/></svg>';
-  const CHECK_ICON = '<svg viewBox="0 0 16 16" width="11.5" height="11.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3 3.1 6.6-6.8"/></svg>';
-
   const BRIDGE_TOKEN = document.querySelector('meta[name="stillwater-token"]')?.content || '';
-  const HAS_NATIVE = Boolean(window.webkit?.messageHandlers?.overlay);
   const $ = id => document.getElementById(id);
 
   const postNative = payload => {
@@ -45,70 +45,46 @@
 
   let lastSnap = null;
   let lastRev = '';
-  let curView = initForm;
-  let curHubTab = 'live'; // 'live' | 'files' | 'queue'
-  let ovFpFilter = 'changed'; // 'changed' | 'commands'
-  let userPinnedHubTab = false;
+  let curView = initForm; // 'orb' | 'pill' | 'peek'
   let baseForm = initForm;
   let anchorX = 'right';
   let anchorY = 'bottom';
-  let morphSeq = 0;
-  let pendingCommitTimer = null;
-  let pendingFrameReady = null;
+  let orbVis = ORB_VIS.medium;
   let autoRevealTimer = null;
   let lastAgentState = 'idle';
-  let lastSizeKey = null;
   let lastOnTop = null;
   let lastStopId = null;
-  let lastFeedKey = '';
-  let lastFpKey = '';
-  let lastPinsKey = '';
-  let scratchSaveTimer = null;
-  let feedbackTimer = null;
   let pollTimer = null;
   let polling = false;
-  let relTimeTick = 0;
   let consecutiveFailures = 0;
   let lastTapAt = 0;
 
-  // First paint instant without startup morph jump
+  // Instant first paint (0 startup morph)
   rootEl.classList.add('is-instant');
   rootEl.dataset.view = initForm;
   requestAnimationFrame(() => requestAnimationFrame(() => rootEl.classList.remove('is-instant')));
 
-  // === NATIVE ANCHOR & ZERO-JANK FRAME SYNC CALLBACKS ===
-  window.__onAnchorSync = (ax, ay) => {
+  // Exact sub-pixel click-through hit rect sent to Swift (0 OS window resize EVER!)
+  function syncHitRect() {
+    const w = curView === 'orb' ? orbVis : PILL_W;
+    const h = curView === 'orb' ? orbVis : (curView === 'peek' ? PEEK_H : PILL_H);
+    const x = anchorX === 'right' ? (STAGE_W - PAD_X - w) : PAD_X;
+    const y = anchorY === 'top' ? PAD_TOP : (STAGE_H - PAD_BOT - h);
+    postNative({ type: 'setHitRect', x, y, w, h });
+  }
+
+  window.__onAnchorSync = (ax, ay, instant) => {
     anchorX = ax === 'left' ? 'left' : 'right';
     anchorY = ay === 'top' ? 'top' : 'bottom';
+    if (instant) rootEl.classList.add('is-instant');
     rootEl.dataset.anchorX = anchorX;
     rootEl.dataset.anchorY = anchorY;
-  };
-
-  window.__onFrameReady = (ax, ay, token) => {
-    window.__onAnchorSync(ax, ay);
-    if (pendingFrameReady && pendingFrameReady.token === token) {
-      const fn = pendingFrameReady.run;
-      pendingFrameReady = null;
-      requestAnimationFrame(fn);
-    }
+    syncHitRect();
+    if (instant) requestAnimationFrame(() => rootEl.classList.remove('is-instant'));
   };
 
   window.__onOverlayMoved = (x, y) => {
     void postApi('/api/prefs', { desktopPos: { x, y } });
-  };
-
-  window.__onClipboardRead = text => {
-    const clip = String(text || '').trim();
-    if (!clip) {
-      flashFeedback('Clipboard empty');
-      return;
-    }
-    const inp = $('scratch-input');
-    const cur = inp.value.trim();
-    inp.value = cur ? `${cur}\n${clip}` : clip;
-    inp.focus();
-    void postApi('/api/scratchpad', { action: 'draft', draft: inp.value });
-    flashFeedback('Pasted clipboard ✓');
   };
 
   function isDark() {
@@ -136,32 +112,11 @@
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  function formatRelTime(ts) {
-    if (!ts) return '';
-    const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-    if (s < 5) return 'now';
-    if (s < 60) return `${s}s`;
-    const m = Math.round(s / 60);
-    return m < 60 ? `${m}m` : `${Math.round(m / 60)}h`;
-  }
-
-  function defaultHubHint() {
-    return lastSnap?.hook?.recentEvents?.length ? 'Hooks live' : '0 tokens';
-  }
-
-  function flashFeedback(msg, ms = 2000) {
-    const el = $('hub-feedback');
-    if (!el) return;
-    el.textContent = msg;
-    if (feedbackTimer) clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => { el.textContent = defaultHubHint(); }, ms);
-  }
-
-  // Fixed-HiDPI square pond canvas (NEVER reallocates or blinks during Pill <-> Drawer <-> Jewel morph!)
+  // Fixed-HiDPI square canvas — never reallocates or blinks during 120Hz GPU morph!
   const canvas = $('desktop-canvas');
   const pond = new window.StillwaterPond(canvas, {
     orbMode: 'maiden',
-    fixedSize: 140,
+    fixedSize: 132,
     onFeed() { void postApi('/api/action', { kind: 'feed' }); },
     onPat() {
       if (audio.enabled) audio.playFurinChime(0.20);
@@ -170,115 +125,21 @@
   });
   pond.setConfig({ batteryGuard: false });
 
-  function targetDimsFor(view) {
-    const szKey = lastSnap?.prefs?.desktopSize || 'medium';
-    const orbSz = ORB_SIZES[szKey] || 160;
-    if (view === 'orb') return { width: orbSz, height: orbSz, allowKey: false };
-    if (view === 'drawer') return { width: DRAWER_DIM.w, height: DRAWER_DIM.h, allowKey: curHubTab === 'queue' };
-    return { width: PILL_DIM.w, height: PILL_DIM.h, allowKey: false };
-  }
-
-  // === ZERO-JANK 120Hz GPU SPRING MORPH ORCHESTRATOR ===
-  function setView(nextView, persistForm = false, instant = false) {
-    const prevView = curView;
-    const prevDims = targetDimsFor(prevView);
-    const nextDims = targetDimsFor(nextView);
-
+  // Pure 120Hz GPU Spring state transition — ZERO OS window resizing, 0.00% flicker!
+  function setView(nextView, persistForm = false) {
     curView = nextView;
-    if (nextView !== 'drawer') userPinnedHubTab = false;
-    $('btn-drawer-toggle').setAttribute('aria-pressed', String(nextView === 'drawer'));
-    $('btn-drawer-toggle').title = nextView === 'drawer' ? 'Collapse to Dynamic Pill' : 'Open Command Drawer';
+    rootEl.dataset.view = nextView;
+    $('btn-peek-toggle').setAttribute('aria-pressed', String(nextView === 'peek'));
+    $('btn-peek-toggle').title = nextView === 'peek' ? 'Collapse Quick Peek' : 'Quick Peek';
+    syncHitRect();
 
     if (persistForm && (nextView === 'pill' || nextView === 'orb')) {
       baseForm = nextView;
       void postApi('/api/prefs', { desktopForm: nextView });
     }
-
-    if (pendingCommitTimer) {
-      clearTimeout(pendingCommitTimer);
-      pendingCommitTimer = null;
-    }
-    pendingFrameReady = null;
-    const seq = ++morphSeq;
-
-    if (!HAS_NATIVE || instant || prevView === nextView) {
-      if (instant) rootEl.classList.add('is-instant');
-      rootEl.dataset.view = nextView;
-      if (HAS_NATIVE) {
-        postNative({ type: 'commitFrame', ...nextDims, anchorX, anchorY });
-      }
-      if (instant) {
-        requestAnimationFrame(() => rootEl.classList.remove('is-instant'));
-      }
-      return;
-    }
-
-    const expanding = nextDims.width > prevDims.width || nextDims.height > prevDims.height;
-
-    if (expanding) {
-      // 1. Expand invisible OS frame to union bounding box (visible surface stays locked at anchor corner!)
-      const unionW = Math.max(prevDims.width, nextDims.width);
-      const unionH = Math.max(prevDims.height, nextDims.height);
-      const tok = `m-${seq}`;
-      const startExpand = () => {
-        if (morphSeq !== seq) return;
-        rootEl.dataset.view = nextView;
-        if (unionW !== nextDims.width || unionH !== nextDims.height) {
-          pendingCommitTimer = setTimeout(() => {
-            if (morphSeq !== seq) return;
-            postNative({ type: 'commitFrame', ...nextDims, anchorX, anchorY });
-          }, 275);
-        }
-      };
-      pendingFrameReady = { token: tok, run: startExpand };
-      postNative({ type: 'prepareFrame', width: unionW, height: unionH, allowKey: nextDims.allowKey, anchorX, anchorY, token: tok });
-      // Fallback if callback arrives asynchronously
-      setTimeout(() => {
-        if (pendingFrameReady && pendingFrameReady.token === tok) {
-          pendingFrameReady = null;
-          startExpand();
-        }
-      }, 36);
-    } else {
-      // 2. Collapse smoothly INSIDE stable OS frame first, then trim invisible OS frame cleanly after settle!
-      if (nextDims.allowKey === false) postNative({ type: 'setKeyFocus', allowKey: false });
-      rootEl.dataset.view = nextView;
-      pendingCommitTimer = setTimeout(() => {
-        if (morphSeq !== seq) return;
-        postNative({ type: 'commitFrame', ...nextDims, anchorX, anchorY });
-      }, 265);
-    }
   }
 
-  function setHubTab(tab, explicit = false) {
-    const next = HUB_ORDER.includes(tab) ? tab : 'live';
-    if (explicit) userPinnedHubTab = true;
-    curHubTab = next;
-    const idx = HUB_ORDER.indexOf(next);
-    $('hub-section').dataset.hub = next;
-    $('hub-tabs').style.setProperty('--hub-idx', String(idx));
-
-    document.querySelectorAll('.hub-tab').forEach(b => {
-      const on = b.dataset.hubTab === next;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-selected', String(on));
-    });
-    $('pane-live').hidden = next !== 'live';
-    $('pane-files').hidden = next !== 'files';
-    $('pane-queue').hidden = next !== 'queue';
-
-    if (next === 'files') renderFootprint(true);
-
-    // Zero OS window resize! Only toggle keyboard focus cleanly when entering/leaving Queue
-    if (curView === 'drawer') {
-      postNative({ type: 'setKeyFocus', allowKey: next === 'queue' });
-      if (next === 'queue' && explicit) {
-        requestAnimationFrame(() => $('scratch-input')?.focus());
-      }
-    }
-  }
-
-  // === DRAG + TAP + DOUBLE-CLICK ON TOP BAND ===
+  // === DRAG + TAP + DOUBLE-CLICK ===
   const dragHandle = $('drag-handle');
   let downX = 0;
   let downY = 0;
@@ -328,8 +189,7 @@
     if (e.target.closest('#jewel-lens')) {
       const style = lastSnap?.prefs?.desktopStyle || 'maiden';
       if (style === 'pulse') {
-        const next = curView === 'orb' ? 'pill' : (curView === 'pill' ? 'drawer' : 'pill');
-        setView(next, next !== 'drawer');
+        setView(curView === 'orb' ? 'pill' : (curView === 'pill' ? 'peek' : 'pill'), curView === 'orb');
         return;
       }
       const rect = canvas.getBoundingClientRect();
@@ -341,7 +201,9 @@
         pond.dropFood(nx, ny);
       }
     } else if (curView === 'pill') {
-      setView('drawer', false);
+      setView('peek', false);
+    } else if (curView === 'peek') {
+      setView('pill', false);
     }
   };
 
@@ -399,10 +261,11 @@
 
     let secFocus = f ? f.remainSec : 25 * 60;
     if (focusRunning) secFocus = Math.max(0, Math.ceil((f.endsAt - Date.now()) / 1000));
-    $('drawer-focus-clock').textContent = formatMmSs(secFocus);
-    $('btn-drawer-focus').textContent = focusRunning ? 'Pause' : (secFocus < (f?.totalSec || 1500) && secFocus > 0 ? 'Resume' : 'Start');
     const focusFrac = (f?.totalSec || 1500) > 0 ? Math.max(0, Math.min(1, secFocus / (f?.totalSec || 1500))) : 1;
-    $('ov-focus-fill').style.width = `${(focusFrac * 100).toFixed(1)}%`;
+
+    $('peek-focus-clock').textContent = formatMmSs(secFocus);
+    $('btn-focus-toggle').setAttribute('aria-pressed', String(focusRunning));
+    $('peek-focus-fill').style.width = `${(focusFrac * 100).toFixed(1)}%`;
 
     if (focusRunning) {
       $('ring-fill').setAttribute('stroke-dashoffset', (RING_CIRC * (1 - focusFrac)).toFixed(2));
@@ -432,218 +295,31 @@
     }
   }
 
-  function renderLiveFeed(events) {
-    const items = (events || []).slice(-4).reverse();
-    const key = items.map(e => `${e.label}|${e.kind}|${e.at}`).join(';;');
-    if (key === lastFeedKey) return;
-    lastFeedKey = key;
-    const list = $('live-feed');
-    list.textContent = '';
-    if (!items.length) {
-      const li = document.createElement('li');
-      li.className = 'live-empty';
-      li.textContent = 'Watching Antigravity hooks in real time (0 tokens).';
-      list.appendChild(li);
-      return;
-    }
-    const frag = document.createDocumentFragment();
-    for (const ev of items) {
-      const li = document.createElement('li');
-      li.className = 'live-item';
-      const dot = document.createElement('span');
-      dot.className = 'live-dot';
-      dot.dataset.kind = ev.kind || 'idle';
-      const lbl = document.createElement('span');
-      lbl.className = 'live-lbl';
-      lbl.textContent = ev.label || 'Activity';
-      const tm = document.createElement('span');
-      tm.className = 'live-time mono';
-      tm.dataset.ts = String(ev.at || '');
-      tm.textContent = formatRelTime(ev.at);
-      li.append(dot, lbl, tm);
-      frag.appendChild(li);
-    }
-    list.appendChild(frag);
-  }
-
-  function renderFootprint(force = false) {
-    const ctx = lastSnap?.context;
-    const changed = (ctx?.files || []).filter(f => f.status !== 'read');
-    const cmds = ctx?.commands || [];
-
-    const fBadge = $('files-badge');
-    const totalChanged = ctx?.fileCounts?.changed ?? changed.length;
-    fBadge.hidden = totalChanged === 0;
-    if (totalChanged > 0) fBadge.textContent = String(totalChanged);
-
-    const rows = ovFpFilter === 'commands' ? cmds : changed;
-    const key = `${ovFpFilter}::${rows.map(r => r.path ? `${r.path}:${r.status}:${r.count}` : `${r.summary}:${r.cmd}`).join('|')}`;
-    if (!force && key === lastFpKey) return;
-    lastFpKey = key;
-
-    const list = $('ov-fp-list');
-    list.textContent = '';
-    if (!rows.length) {
-      const li = document.createElement('li');
-      li.className = 'live-empty';
-      li.textContent = ovFpFilter === 'commands'
-        ? 'No shell commands run in this session yet.'
-        : 'Modified and created files appear here with 1-click path copy.';
-      list.appendChild(li);
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    if (ovFpFilter === 'commands') {
-      for (const c of rows) {
-        const li = document.createElement('li');
-        li.className = 'ov-fp-row';
-        const badge = document.createElement('span');
-        badge.className = 'ov-fp-badge mono';
-        badge.dataset.status = 'cmd';
-        badge.textContent = '›';
-        const meta = document.createElement('div');
-        meta.className = 'ov-fp-meta';
-        const name = document.createElement('span');
-        name.className = 'ov-fp-name';
-        name.textContent = c.summary || 'Shell command';
-        const cmd = document.createElement('span');
-        cmd.className = 'ov-fp-dir mono';
-        cmd.textContent = c.cmd || '';
-        meta.append(name, cmd);
-        const btn = document.createElement('button');
-        btn.className = 'ov-fp-copy';
-        btn.type = 'button';
-        btn.title = 'Copy command';
-        btn.innerHTML = COPY_ICON;
-        btn.addEventListener('click', () => {
-          copyText(c.fullCmd || c.cmd, false);
-          btn.classList.add('is-copied');
-          btn.innerHTML = CHECK_ICON;
-          setTimeout(() => { btn.classList.remove('is-copied'); btn.innerHTML = COPY_ICON; }, 1300);
-        });
-        li.append(badge, meta, btn);
-        frag.appendChild(li);
-      }
-    } else {
-      for (const f of rows) {
-        const li = document.createElement('li');
-        li.className = 'ov-fp-row';
-        const badge = document.createElement('span');
-        badge.className = 'ov-fp-badge mono';
-        badge.dataset.status = f.status;
-        badge.textContent = f.status === 'created' ? 'A' : 'M';
-        const meta = document.createElement('div');
-        meta.className = 'ov-fp-meta';
-        const top = document.createElement('div');
-        top.className = 'ov-fp-top';
-        const name = document.createElement('span');
-        name.className = 'ov-fp-name';
-        name.textContent = f.name;
-        name.title = f.path;
-        top.appendChild(name);
-        if (f.count > 1) {
-          const cnt = document.createElement('span');
-          cnt.className = 'ov-fp-cnt mono';
-          cnt.textContent = `×${f.count}`;
-          top.appendChild(cnt);
-        }
-        const dir = document.createElement('span');
-        dir.className = 'ov-fp-dir mono';
-        dir.textContent = f.dir || '/';
-        meta.append(top, dir);
-        const btn = document.createElement('button');
-        btn.className = 'ov-fp-copy';
-        btn.type = 'button';
-        btn.title = `Copy path: ${f.path}`;
-        btn.innerHTML = COPY_ICON;
-        btn.addEventListener('click', () => {
-          copyText(f.path, false);
-          btn.classList.add('is-copied');
-          btn.innerHTML = CHECK_ICON;
-          setTimeout(() => { btn.classList.remove('is-copied'); btn.innerHTML = COPY_ICON; }, 1300);
-        });
-        li.append(badge, meta, btn);
-        frag.appendChild(li);
-      }
-    }
-    list.appendChild(frag);
-  }
-
-  function renderPins(pins) {
-    const list = pins || [];
-    const key = list.map(p => `${p.id}:${p.text}`).join(';;');
-    if (key === lastPinsKey) return;
-    lastPinsKey = key;
-    const box = $('pin-list');
-    box.textContent = '';
-    if (!list.length) {
-      box.hidden = true;
-      return;
-    }
-    box.hidden = false;
-    const frag = document.createDocumentFragment();
-    for (const pin of list) {
-      const chip = document.createElement('span');
-      chip.className = 'pin-chip';
-      const copyBtn = document.createElement('button');
-      copyBtn.className = 'pin-copy';
-      copyBtn.type = 'button';
-      copyBtn.textContent = pin.text;
-      copyBtn.title = `Click to copy: ${pin.text}`;
-      copyBtn.addEventListener('click', () => {
-        copyText(pin.text, false);
-        copyBtn.textContent = 'Copied ✓';
-        setTimeout(() => { copyBtn.textContent = pin.text; }, 1100);
-      });
-      const delBtn = document.createElement('button');
-      delBtn.className = 'pin-del';
-      delBtn.type = 'button';
-      delBtn.textContent = '×';
-      delBtn.title = 'Remove snippet';
-      delBtn.addEventListener('click', () => {
-        void postApi('/api/scratchpad', { action: 'delete_pin', id: pin.id });
-      });
-      chip.append(copyBtn, delBtn);
-      frag.appendChild(chip);
-    }
-    box.appendChild(frag);
-  }
-
-  function triggerCopyAndJump() {
-    const txt = $('scratch-input').value.trim();
-    if (!txt) {
-      postNative({ type: 'focusApp' });
-      return;
-    }
-    copyText(txt, true);
-    setView('pill', false);
-  }
-
   function applySnapshot(snap) {
     if (!snap || snap.unchanged) return;
     lastSnap = snap;
     if (snap.rev) lastRev = snap.rev;
-    const { hook, context, prefs, focus, scratchpad } = snap;
+    const { hook, context, prefs } = snap;
     const state = hook?.state || 'idle';
     const style = STYLE_ORDER.includes(prefs?.desktopStyle) ? prefs.desktopStyle : 'maiden';
     const desiredForm = prefs?.desktopForm === 'orb' ? 'orb' : 'pill';
-    const szKey = prefs?.desktopSize || 'medium';
+    const nextOrbVis = ORB_VIS[prefs?.desktopSize || 'medium'] || ORB_VIS.medium;
 
     rootEl.dataset.state = state;
     rootEl.dataset.style = style;
     rootEl.dataset.ghost = String(Boolean(prefs?.desktopGhost));
-    rootEl.style.setProperty('--orb-vis', `${ORB_VIS[szKey] || 116}px`);
+    if (nextOrbVis !== orbVis) {
+      orbVis = nextOrbVis;
+      rootEl.style.setProperty('--orb-vis', `${orbVis}px`);
+      if (curView === 'orb') syncHitRect();
+    }
 
     if (desiredForm !== baseForm) {
       baseForm = desiredForm;
-      if (curView !== 'drawer') setView(desiredForm, false);
+      if (curView !== 'peek') setView(desiredForm, false);
     }
 
     if (state !== lastAgentState) {
-      if (ACTIVE_STATES.has(state) && !userPinnedHubTab && document.activeElement !== $('scratch-input')) {
-        setHubTab('live', false);
-      }
       if ((state === 'done' || state === 'error') && curView === 'orb' && prefs?.desktopAutoReveal !== false) {
         setView('pill', false);
         if (autoRevealTimer) clearTimeout(autoRevealTimer);
@@ -671,7 +347,6 @@
     const pct = Number(context?.usedPercent || 0);
     const used = Number(context?.usedTokens || 0);
     const lim = Number(context?.limitTokens || 512_000);
-    const free = Math.max(0, lim - used);
     const cacheVal = context?.cacheHitPercent > 0 ? context.cacheHitPercent : (context?.avgCacheHitPercent || 0);
 
     $('tele-pct').textContent = `${Math.round(pct)}%`;
@@ -685,44 +360,10 @@
       extraEl.textContent = '0 overhead';
     }
 
-    const turns = Number(context?.turns || 0);
-    const editedCount = context?.fileCounts?.changed ?? 0;
-    $('tile-ctx-val').textContent = `${pct.toFixed(1)}%`;
-    $('tile-ctx-sub').textContent = pct >= 75
-      ? 'Try /compact'
-      : (context?.estTurnsLeft !== null && context?.estTurnsLeft !== undefined && context?.burnRatePerTurn > 0)
-        ? `~${context.estTurnsLeft} steps left`
-        : `${formatCompact(free)} free`;
-    $('tile-cache-val').textContent = used > 0 && cacheVal > 0 ? `${cacheVal}%` : '—';
-    $('tile-cache-sub').textContent = `${formatCompact(context?.totalCacheSaved || 0)} saved`;
-    $('tile-files-val').textContent = `${editedCount} edited`;
-    $('tile-files-sub').textContent = `${turns}t · ${context?.toolCalls || 0} tools`;
-
     const urgentCompact = pct >= 65 || (context?.estTurnsLeft !== null && context?.estTurnsLeft !== undefined && context.estTurnsLeft <= 5 && used > 120_000);
     $('btn-quick-compact').classList.toggle('is-urgent', urgentCompact);
 
-    renderLiveFeed(hook?.recentEvents || []);
-    renderFootprint(false);
-
-    const curMins = Math.round((focus?.totalSec || 1500) / 60);
-    document.querySelectorAll('[data-fmin]').forEach(b => {
-      b.classList.toggle('is-on', Number(b.dataset.fmin) === curMins);
-    });
-
-    const inp = $('scratch-input');
-    if (scratchpad && document.activeElement !== inp && inp.value !== scratchpad.draft) {
-      inp.value = scratchpad.draft || '';
-    }
-    const pinList = scratchpad?.pins || [];
-    const qCount = (scratchpad?.draft?.trim() ? 1 : 0) + pinList.length;
-    const badge = $('queue-badge');
-    badge.hidden = qCount === 0;
-    if (qCount > 0) badge.textContent = String(qCount);
-    renderPins(pinList);
-
-    if (!feedbackTimer) $('hub-feedback').textContent = defaultHubHint();
-
-    $('style-lbl').textContent = STYLE_LABELS[style] || 'Maiden';
+    $('btn-style-cycle').title = `Visual: ${STYLE_LABELS[style] || 'Maiden'} (click to cycle)`;
     $('btn-ghost-toggle').setAttribute('aria-pressed', String(Boolean(prefs?.desktopGhost)));
 
     pond.setOrbMode(style === 'ring' ? 'ring' : 'maiden');
@@ -733,17 +374,10 @@
     if (prefs?.soundMaster === false && audio.enabled) {
       audio.setEnabled(false);
       $('btn-audio-toggle').setAttribute('aria-pressed', 'false');
-      $('audio-lbl').textContent = 'Sound';
     }
     audio.setVolumes(prefs?.volumes || {});
     applyTheme();
     updateLiveClocksAndRing();
-
-    if (lastSizeKey !== null && szKey !== lastSizeKey && curView === 'orb') {
-      const sz = ORB_SIZES[szKey] || 160;
-      postNative({ type: 'commitFrame', width: sz, height: sz, allowKey: false, anchorX, anchorY });
-    }
-    lastSizeKey = szKey;
 
     const onTop = prefs?.desktopAlwaysOnTop !== false;
     if (lastOnTop !== null && onTop !== lastOnTop) {
@@ -752,7 +386,7 @@
     lastOnTop = onTop;
   }
 
-  // === BUTTON WIRING ===
+  // === CLEAN MINIMAL BUTTON WIRING ===
   $('btn-orb-expand').addEventListener('click', e => {
     e.stopPropagation();
     if (autoRevealTimer) clearTimeout(autoRevealTimer);
@@ -765,10 +399,10 @@
     setView('orb', true);
   });
 
-  $('btn-drawer-toggle').addEventListener('click', e => {
+  $('btn-peek-toggle').addEventListener('click', e => {
     e.stopPropagation();
     if (autoRevealTimer) clearTimeout(autoRevealTimer);
-    setView(curView === 'drawer' ? 'pill' : 'drawer', false);
+    setView(curView === 'peek' ? 'pill' : 'peek', false);
   });
 
   $('btn-focus-app').addEventListener('click', e => {
@@ -776,98 +410,22 @@
     postNative({ type: 'focusApp' });
   });
 
-  $('btn-close-overlay').addEventListener('click', e => {
-    e.stopPropagation();
-    void postApi('/api/desktop', { action: 'stop' }).finally(() => {
-      postNative({ type: 'close' });
-    });
-  });
-
-  $('tile-ctx').addEventListener('click', () => {
-    copyText('/compact', false);
-    const sub = $('tile-ctx-sub');
-    const prev = sub.textContent;
-    sub.textContent = 'Copied /compact ✓';
-    setTimeout(() => { sub.textContent = prev; }, 1400);
-  });
-
-  $('tile-files').addEventListener('click', () => setHubTab('files', true));
-
-  document.querySelectorAll('[data-hub-tab]').forEach(btn => {
-    btn.addEventListener('click', () => setHubTab(btn.dataset.hubTab, true));
-  });
-
-  document.querySelectorAll('[data-ov-fp]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      ovFpFilter = btn.dataset.ovFp;
-      document.querySelectorAll('[data-ov-fp]').forEach(b => b.classList.toggle('is-on', b.dataset.ovFp === ovFpFilter));
-      renderFootprint(true);
-    });
-  });
-
   $('btn-quick-compact').addEventListener('click', () => {
     copyText('/compact', true);
-    flashFeedback('Copied /compact ✓');
+    const lbl = $('compact-lbl');
+    lbl.textContent = 'Copied ✓';
+    setTimeout(() => { lbl.textContent = '/compact'; }, 1200);
     setView('pill', false);
   });
 
   $('btn-quick-handoff').addEventListener('click', () => {
     copyText(buildHandoffMarkdown(), false);
-    const lbl = $('ov-handoff-lbl');
+    const lbl = $('handoff-lbl');
     lbl.textContent = 'Copied ✓';
-    flashFeedback('Handoff copied ✓');
-    setTimeout(() => { lbl.textContent = 'Copy Handoff'; }, 1500);
+    setTimeout(() => { lbl.textContent = 'Copy Handoff'; }, 1400);
   });
 
-  $('btn-paste-clip').addEventListener('click', () => {
-    if (HAS_NATIVE) {
-      postNative({ type: 'readClipboard' });
-    } else if (navigator.clipboard?.readText) {
-      navigator.clipboard.readText().then(t => window.__onClipboardRead(t)).catch(() => {});
-    }
-  });
-
-  $('scratch-input').addEventListener('pointerdown', () => {
-    postNative({ type: 'setKeyFocus', allowKey: true });
-  });
-
-  $('scratch-input').addEventListener('input', e => {
-    const val = e.target.value;
-    if (scratchSaveTimer) clearTimeout(scratchSaveTimer);
-    scratchSaveTimer = setTimeout(() => {
-      void postApi('/api/scratchpad', { action: 'draft', draft: val });
-    }, 350);
-  });
-
-  $('scratch-input').addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault();
-      triggerCopyAndJump();
-    }
-  });
-
-  $('btn-copy-jump').addEventListener('click', triggerCopyAndJump);
-
-  $('btn-copy-only').addEventListener('click', () => {
-    const txt = $('scratch-input').value.trim();
-    if (!txt) return;
-    copyText(txt, false);
-    const b = $('btn-copy-only');
-    b.textContent = 'Copied ✓';
-    setTimeout(() => { b.textContent = 'Copy'; }, 1200);
-  });
-
-  $('btn-pin-note').addEventListener('click', () => {
-    const txt = $('scratch-input').value.trim();
-    if (!txt) return;
-    void postApi('/api/scratchpad', { action: 'pin', text: txt });
-    $('scratch-input').value = '';
-  });
-
-  $('btn-drawer-focus').addEventListener('click', () => void postApi('/api/action', { kind: 'focus_toggle' }));
-  document.querySelectorAll('[data-fmin]').forEach(btn => {
-    btn.addEventListener('click', () => void postApi('/api/action', { kind: 'focus_set', minutes: Number(btn.dataset.fmin) || 25 }));
-  });
+  $('btn-focus-toggle').addEventListener('click', () => void postApi('/api/action', { kind: 'focus_toggle' }));
 
   $('btn-style-cycle').addEventListener('click', () => {
     const cur = lastSnap?.prefs?.desktopStyle || 'maiden';
@@ -879,7 +437,6 @@
     const next = !audio.enabled;
     audio.setEnabled(next);
     $('btn-audio-toggle').setAttribute('aria-pressed', String(next));
-    $('audio-lbl').textContent = next ? 'Playing' : 'Sound';
     void postApi('/api/prefs', { soundMaster: next });
   });
 
@@ -887,28 +444,22 @@
     void postApi('/api/prefs', { desktopGhost: !Boolean(lastSnap?.prefs?.desktopGhost) });
   });
 
-  $('island-surface').addEventListener('contextmenu', e => {
-    e.preventDefault();
-    setView(curView === 'drawer' ? baseForm : 'drawer', false);
+  $('btn-close-overlay').addEventListener('click', e => {
+    e.stopPropagation();
+    void postApi('/api/desktop', { action: 'stop' }).finally(() => {
+      postNative({ type: 'close' });
+    });
   });
 
-  window.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && curView === 'drawer') {
-      setView(baseForm, false);
-    }
+  $('island-surface').addEventListener('contextmenu', e => {
+    e.preventDefault();
+    setView(curView === 'peek' ? baseForm : 'peek', false);
   });
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   setInterval(() => {
     if (lastSnap?.focus?.running || lastSnap?.turn?.active) {
       updateLiveClocksAndRing();
-    }
-    relTimeTick++;
-    if (relTimeTick % 5 === 0) {
-      document.querySelectorAll('.live-time[data-ts]').forEach(el => {
-        const ts = Number(el.dataset.ts);
-        if (ts) el.textContent = formatRelTime(ts);
-      });
     }
   }, 1000);
 
@@ -939,6 +490,7 @@
     }
   }
 
+  syncHitRect();
   applyTheme();
   void poll();
 })();

@@ -12,7 +12,7 @@ import {
 } from '../../scripts/hook-bridge.mjs';
 import { readLiveContext } from '../../scripts/context-reader.mjs';
 
-const VERSION = '4.1.0';
+const VERSION = '5.0.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -27,15 +27,11 @@ const MIME = {
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const STATIC_CACHE = { 'Cache-Control': 'public, max-age=3600' };
-const SCRATCHPAD_PATH = join(dirname(SANCTUARY_PREFS_PATH), 'scratchpad.json');
 const OVERLAY_PID_PATH = join(dirname(SANCTUARY_PREFS_PATH), 'overlay.pid');
 const BRIDGE_TOKEN = randomBytes(24).toString('hex');
 
-// Compact Jewel sizes (px) — includes full unclipped transparent shadow runway
-const ORB_SIZES = { compact: 140, medium: 160, large: 184 };
-// Dynamic Pill & Constant-Height Command Drawer sizes (px)
-const PILL_SIZE = { w: 404, h: 112 };
-const DRAWER_SIZE = { w: 404, h: 488 };
+// Fixed transparent stage for zero-flicker GPU morphing (Jewel, Slim Pill, Minimal Quick Peek)
+const STAGE_SIZE = { w: 388, h: 216 };
 
 const DEFAULT_PREFS = {
   lanternLit: true,
@@ -62,12 +58,6 @@ const DEFAULT_PREFS = {
   sessionsCompleted: 0,
   focusCompleted: 0,
   lastSessionAt: null,
-};
-
-const DEFAULT_SCRATCHPAD = {
-  draft: '',
-  pins: [],
-  updatedAt: null,
 };
 
 const WHISPERS = {
@@ -132,44 +122,6 @@ function savePrefs(patch) {
   lastMergedPrefs = merged;
   prefsGen++;
   return merged;
-}
-
-let lastRawScratch = null;
-let lastCleanScratch = null;
-let scratchGen = 1;
-
-function readScratchpad() {
-  const stored = readJsonCached(SCRATCHPAD_PATH, null);
-  if (stored === lastRawScratch && lastCleanScratch) return lastCleanScratch;
-  lastRawScratch = stored;
-  if (!stored || typeof stored !== 'object') {
-    lastCleanScratch = { ...DEFAULT_SCRATCHPAD };
-  } else {
-    lastCleanScratch = {
-      draft: typeof stored.draft === 'string' ? stored.draft.slice(0, 4000) : '',
-      pins: Array.isArray(stored.pins)
-        ? stored.pins.filter(p => p && typeof p.text === 'string' && p.text.trim()).slice(0, 6)
-        : [],
-      updatedAt: stored.updatedAt || null,
-    };
-  }
-  scratchGen++;
-  return lastCleanScratch;
-}
-
-function saveScratchpad(next) {
-  const clean = {
-    draft: typeof next.draft === 'string' ? next.draft.slice(0, 4000) : '',
-    pins: Array.isArray(next.pins)
-      ? next.pins.filter(p => p && typeof p.text === 'string' && p.text.trim()).slice(0, 6)
-      : [],
-    updatedAt: Date.now(),
-  };
-  writeJsonAtomic(SCRATCHPAD_PATH, clean);
-  lastRawScratch = null;
-  lastCleanScratch = clean;
-  scratchGen++;
-  return clean;
 }
 
 // === SHARED FOCUS TIMER STATE (SYNCED BETWEEN SIDE PANE & FLOATING OVERLAY) ===
@@ -281,13 +233,10 @@ function startOverlay() {
   cleanupOrphanOverlay();
   const prefs = readPrefs();
   const isPill = prefs.desktopForm !== 'orb';
-  const orbSz = ORB_SIZES[prefs.desktopSize] || ORB_SIZES.medium;
-  const initW = isPill ? PILL_SIZE.w : orbSz;
-  const initH = isPill ? PILL_SIZE.h : orbSz;
   const args = [
     '--url', `http://127.0.0.1:${desktopBridgePort}/desktop?token=${BRIDGE_TOKEN}&form=${isPill ? 'pill' : 'orb'}`,
-    '--width', String(initW),
-    '--height', String(initH),
+    '--width', String(STAGE_SIZE.w),
+    '--height', String(STAGE_SIZE.h),
     '--on-top', prefs.desktopAlwaysOnTop === false ? '0' : '1',
   ];
   if (prefs.desktopPos && Number.isFinite(prefs.desktopPos.x) && Number.isFinite(prefs.desktopPos.y)) {
@@ -387,7 +336,6 @@ function computeRev({ hook, context, focus, turn, desktopRunning }) {
     focusKey,
     turn.active ? `1:${turn.startedAt}` : `0:${turn.lastDurationSec}`,
     prefsGen,
-    scratchGen,
     desktopRunning ? 1 : 0,
   ].join('|');
 }
@@ -398,7 +346,6 @@ function buildSnapshot(query = {}, extra = {}, allowUnchanged = false) {
   const hook = resolveEffectiveHook(now);
   const turn = trackTurnTiming(hook.state, hook.turnStartedAt, hook.updatedAt, now);
   const prefs = readPrefs();
-  const scratchpad = readScratchpad();
   const reqConv = typeof query?.conversationId === 'string' && query.conversationId ? query.conversationId : hook.conversationId;
   const context = readLiveContext(reqConv, hook.appDataDir);
   const desktopRunning = isOverlayRunning();
@@ -416,12 +363,11 @@ function buildSnapshot(query = {}, extra = {}, allowUnchanged = false) {
     turn,
     context,
     focus,
-    scratchpad,
     prefs,
     desktop: {
       supported: isOverlayAvailable(),
       running: desktopRunning,
-      sizes: { orb: ORB_SIZES, pill: PILL_SIZE, drawer: DRAWER_SIZE },
+      stage: STAGE_SIZE,
     },
     ...extra,
   };
@@ -457,28 +403,6 @@ function handlePrefsUpdate(data) {
     if (Object.keys(vols).length) allowed.volumes = vols;
   }
   savePrefs(allowed);
-  return buildSnapshot(data);
-}
-
-function handleScratchpadUpdate(data) {
-  const cur = readScratchpad();
-  const action = data?.action || 'draft';
-  if (action === 'draft' && typeof data?.draft === 'string') {
-    saveScratchpad({ ...cur, draft: data.draft });
-  } else if (action === 'pin') {
-    const text = String(data?.text || cur.draft || '').trim();
-    if (text) {
-      const pins = [
-        { id: `p-${Date.now()}`, text: text.slice(0, 1200), at: Date.now() },
-        ...cur.pins.filter(p => p.text !== text),
-      ].slice(0, 6);
-      saveScratchpad({ ...cur, draft: '', pins });
-    }
-  } else if (action === 'delete_pin' && data?.id) {
-    saveScratchpad({ ...cur, pins: cur.pins.filter(p => p.id !== data.id) });
-  } else if (action === 'clear') {
-    saveScratchpad({ ...cur, draft: '' });
-  }
   return buildSnapshot(data);
 }
 
@@ -685,7 +609,6 @@ async function startDesktopBridgeServer() {
       if (url.pathname === '/api/state') out = buildSnapshot(data, {}, true);
       else if (url.pathname === '/api/prefs' && method === 'POST') out = handlePrefsUpdate(data);
       else if (url.pathname === '/api/action' && method === 'POST') out = handleAction(data);
-      else if (url.pathname === '/api/scratchpad' && method === 'POST') out = handleScratchpadUpdate(data);
       else if (url.pathname === '/api/desktop' && method === 'POST') out = handleDesktopControl(data);
       if (out) {
         res.writeHead(200, { 'Content-Type': MIME['.json'], ...NO_STORE });
@@ -807,7 +730,6 @@ for (const name of POND_ASSETS) {
 app.api('/api/state', data => jsonResponse(buildSnapshot(data, {}, true)), 'GET');
 app.api('/api/prefs', data => jsonResponse(handlePrefsUpdate(data)), 'POST');
 app.api('/api/action', data => jsonResponse(handleAction(data)), 'POST');
-app.api('/api/scratchpad', data => jsonResponse(handleScratchpadUpdate(data)), 'POST');
 app.api('/api/desktop', data => jsonResponse(handleDesktopControl(data)), 'POST');
 
 await app.run();

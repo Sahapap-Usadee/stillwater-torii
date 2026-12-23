@@ -1,8 +1,8 @@
 {
   "name": "stillwater-torii",
   "displayName": "Stillwater Torii",
-  "description": "Paired Light (Morning Low Tide) and Dark (Moonlit Basalt) seaside shrine theme suite for Google Antigravity, with animated 1080p wallpapers, WCAG AA Prism syntax, a Stillwater Studio Side Pane (full-bleed koi pond, live context sparkline, burn-rate forecast, session file/command footprint, focus timer, offline zen audio), and a native macOS floating companion.",
-  "version": "4.1.0",
+  "description": "Paired Light (Morning Low Tide) and Dark (Moonlit Basalt) seaside shrine theme suite for Google Antigravity, with animated 1080p wallpapers, WCAG AA Prism syntax, the Stillwater Studio Side Pane (full-bleed koi pond, live context sparkline, burn-rate forecast, session file/command footprint, focus timer, offline zen audio), and a zero-flicker minimal native macOS floating companion.",
+  "version": "5.0.0",
   "author": {
     "name": "Sahapap Usadee",
     "url": "https://github.com/Sahapap-Usadee"
