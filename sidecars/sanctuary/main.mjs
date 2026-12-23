@@ -12,7 +12,7 @@ import {
 } from '../../scripts/hook-bridge.mjs';
 import { readLiveContext } from '../../scripts/context-reader.mjs';
 
-const VERSION = '4.0.0';
+const VERSION = '4.1.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -33,9 +33,9 @@ const BRIDGE_TOKEN = randomBytes(24).toString('hex');
 
 // Compact Jewel sizes (px) — includes full unclipped transparent shadow runway
 const ORB_SIZES = { compact: 140, medium: 160, large: 184 };
-// Dynamic Pill & Adaptive Hybrid Command Drawer sizes (px)
-const PILL_SIZE = { w: 404, h: 120 };
-const DRAWER_SIZE = { w: 404, h: 454 };
+// Dynamic Pill & Constant-Height Command Drawer sizes (px)
+const PILL_SIZE = { w: 404, h: 112 };
+const DRAWER_SIZE = { w: 404, h: 488 };
 
 const DEFAULT_PREFS = {
   lanternLit: true,

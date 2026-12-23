@@ -74,9 +74,10 @@
       this.onPat = callbacks.onPat || (() => {});
       // orbMode: null (Side Pane), 'ring' (Desktop Koi Pool), 'maiden' (Desktop Maiden Medallion)
       this.orbMode = callbacks.orbMode || null;
+      this.fixedSize = Number.isFinite(callbacks.fixedSize) && callbacks.fixedSize > 0 ? callbacks.fixedSize : null;
 
-      this.width = 340;
-      this.height = 224;
+      this.width = this.fixedSize || 340;
+      this.height = this.fixedSize || 224;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       this.moodKey = 'morning';
@@ -382,6 +383,19 @@
     }
 
     resize() {
+      if (this.fixedSize) {
+        this.width = this.fixedSize;
+        this.height = this.fixedSize;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const tw = Math.round(this.width * this.dpr);
+        const th = Math.round(this.height * this.dpr);
+        if (this.canvas.width !== tw || this.canvas.height !== th) {
+          this.canvas.width = tw;
+          this.canvas.height = th;
+        }
+        this.renderFrame();
+        return;
+      }
       const rect = this.canvas.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
       this.width = Math.round(rect.width);

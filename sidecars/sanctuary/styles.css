@@ -642,11 +642,32 @@ html, body {
 }
 
 /* === TAB 2: SESSION FOOTPRINT (FILES & COMMANDS) === */
+.footprint-card {
+  overflow: hidden;
+}
+
 .fp-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.fp-filters {
+  flex: 1 1 178px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fp-filters .seg-btn {
+  justify-content: center;
+  padding: 3.5px 4px;
+  font-size: 10px;
+  gap: 3px;
+  min-width: 0;
 }
 
 .seg-track {
@@ -681,23 +702,25 @@ html, body {
 }
 
 .seg-count {
-  font-size: 9.5px;
+  font-size: 9px;
   opacity: 0.72;
 }
 
 .handoff-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4.5px;
+  justify-content: center;
+  gap: 4px;
   border: 1px solid var(--hairline);
   background: var(--tile);
   color: var(--ink);
   border-radius: 7px;
-  padding: 4.5px 8px;
-  font-size: 10.5px;
+  padding: 4.5px 7.5px;
+  font-size: 10px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
 }
 .handoff-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--tile-hi); }
@@ -709,8 +732,10 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 4.5px;
-  max-height: 310px;
+  max-height: 312px;
   overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
 }
 
 .fp-row {
@@ -721,6 +746,8 @@ html, body {
   border-radius: 8px;
   background: var(--tile);
   border: 1px solid transparent;
+  flex-shrink: 0;
+  min-width: 0;
   transition: background 0.13s ease, border-color 0.13s ease;
 }
 .fp-row:hover {

@@ -11,13 +11,13 @@
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 [![Hooks: Zero-Token](https://img.shields.io/badge/hooks-Zero--Token-1d5b6f.svg)](#zero-token-lifecycle-and-privacy)
 
-[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Stillwater Studio](#stillwater-studio-side-pane) · [Floating Companion](#dynamic-sanctuary-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.0.0/stillwater-torii-live-toggle.mp4)
+[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Stillwater Studio](#stillwater-studio-side-pane) · [Floating Companion](#dynamic-sanctuary-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.1.0/stillwater-torii-live-toggle.mp4)
 
 <br />
 
 <img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii switching between Morning Low Tide (Light) and Moonlit Basalt (Dark) inside Google Antigravity" width="100%" />
 
-*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, the Stillwater Studio Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.0.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.0.0/stillwater-torii-demo.mp4) from release v4.0.0.*
+*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, the Stillwater Studio Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.1.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v4.1.0/stillwater-torii-demo.mp4) from release v4.1.0.*
 
 </div>
 
@@ -93,14 +93,14 @@ Stillwater Studio pairs a full-bleed 2x Retina living pond stage with three deve
 
 ## Dynamic Sanctuary (floating companion)
 
-<img src="docs/overlay-morph-states.webp" alt="Dynamic Sanctuary macOS native floating overlay showing Dynamic Pill in Light and Dark modes, Command Drawer Live Activity and Prompt Queue, and Compact Jewels" width="100%" />
+<img src="docs/overlay-morph-states.webp" alt="Dynamic Sanctuary macOS native floating overlay showing Dynamic Pill in Light and Dark modes, constant-height Command Drawer with Live Activity, Session Files, and Prompt Queue tabs, and Compact Jewels" width="100%" />
 
-Built as a borderless native macOS Swift floating window (`NSPanel` + `WKWebView`), Dynamic Sanctuary stays visible across Spaces without stealing keyboard focus, mirrors Antigravity's Light and Dark appearance automatically, and morphs between three edge-smart states:
+Built as a borderless native macOS Swift floating window (`NSPanel` + `WKWebView`), Dynamic Sanctuary stays visible across Spaces without stealing keyboard focus and mirrors Antigravity's Light and Dark appearance automatically. Instead of animating native `NSWindow` frame resizes (which causes WebKit reflow jitter and canvas flicker), it synchronizes screen-edge anchors and runs pure GPU spring transitions over a fixed-HiDPI pond canvas:
 
 | State | Footprint | Capabilities |
 | :--- | :---: | :--- |
-| **Dynamic Pill** | `360 x 72` | Live human-readable agent step (`Edited pond-engine.js`, `Reflecting`, `Task complete`), inline turn stopwatch, context progress meter, token count, cache hit ratio, interactive Maiden/Koi jewel, and one-click buttons for Command Drawer, Jump to Antigravity, and Compact Jewel mode. |
-| **Command Drawer** | `360 x 406` | Adaptive Hybrid HUD expanding downward near the top edge or upward near the Dock. Switches between **Live** (real-time 3-step filtered hook stream, burn-rate forecast, one-click `/compact`, and quick Feed/Pat actions without stealing keyboard focus) and **Queue** (persistent next-prompt draft with native macOS `Cmd+C/V/A/Z`, one-click `+ Paste` via `NSPasteboard`, `Copy & Jump` on `Cmd+Enter`, and up to 6 pinned snippets), paired with a segmented `15m / 25m / 50m` **Focus Timer** and a 3-control deck (`Maiden / Koi / Pulse`, `Sound`, `Ghost`). |
+| **Dynamic Pill** | `360 x 68` | Live human-readable agent step (`Edited StillwaterOverlay.swift`, `Reflecting`, `Task complete`), inline turn stopwatch, context progress meter, token count, burn-rate forecast (`~N left`), fixed-HiDPI Maiden/Koi jewel, and one-click buttons for Command Drawer, Jump to Antigravity, and Compact Jewel mode. |
+| **Command Drawer** | `360 x 444` | Constant-height Mission HUD expanding away from the nearest screen edge with a GPU sliding 3-tab hub: **Live** (4-step filtered hook stream, one-click `/compact` jump highlighted when headroom gets low, and one-click `Copy Handoff` Markdown summary), **Files** (modified/created session files and terminal commands with one-click path or command copy from any app), and **Queue** (persistent next-prompt draft with native macOS `Cmd+C/V/A/Z`, one-click `+ Paste` via `NSPasteboard`, `Copy & Jump` on `Cmd+Enter`, and a horizontal pinned snippet strip), plus clickable telemetry tiles, a synced `15m / 25m / 50m` **Focus Timer** with ember progress bar, and a 3-control deck (`Maiden / Koi / Pulse`, `Sound`, `Ghost`). |
 | **Compact Jewel** | `S` / `M` / `L` | Minimal circular desktop sentinel with three switchable styles: **Maiden** (live micro-pond framed by the context ring), **Koi** (open shallow-water koi pool), and **Liquid Pulse** (0 fps canvas-paused glass gauge). Optionally auto-reveals into the Pill for 5 seconds when a turn completes. |
 
 ## Zero-token lifecycle, performance, and privacy
@@ -153,7 +153,7 @@ Every UI seed and all 18 Prism syntax tokens in both Light and Dark themes pass 
 | [`assets/chat-column-light.svg`](assets/chat-column-light.svg) | Chat column (Light) | Vector | CSS animated | Native | `9.2 KiB` |
 | [`assets/chat-column-dark.svg`](assets/chat-column-dark.svg) | Chat column (Dark) | Vector | CSS animated | Native | `9.1 KiB` |
 | [`assets/pond/`](assets/pond) | Stillwater Studio scenes & sprites | 2x Retina | 15 WebPs + meta | Live Canvas | `328 KiB` |
-| [`desktop/stillwater-overlay`](desktop/stillwater-overlay) | macOS Floating Companion | Universal Mach-O | `arm64` + `x86_64` | Native 60 fps | `190 KiB` |
+| [`desktop/stillwater-overlay`](desktop/stillwater-overlay) | macOS Floating Companion | Universal Mach-O | `arm64` + `x86_64` | Native 60 fps | `211 KiB` |
 
 <details>
 <summary><strong>Bundle layout</strong></summary>

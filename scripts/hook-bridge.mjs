@@ -110,6 +110,32 @@ function parseToolArgs(rawArgs) {
   return {};
 }
 
+export function unwrapArgString(val) {
+  if (typeof val !== 'string') return '';
+  let s = val.trim();
+  if (!s) return '';
+  // Antigravity transcript.jsonl double-encodes string args as JSON literals (e.g. "\"/path/README.md\"")
+  if (s.startsWith('"')) {
+    try {
+      const parsed = JSON.parse(s);
+      if (typeof parsed === 'string') return parsed.trim();
+    } catch {
+      // Handle truncated JSON strings gracefully
+      s = s.slice(1);
+      if (s.endsWith('"') && !s.endsWith('\\"')) s = s.slice(0, -1);
+      s = s.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+      return s.trim();
+    }
+  }
+  return s;
+}
+
+export function unwrapArgBool(val) {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') return unwrapArgString(val).toLowerCase() === 'true';
+  return false;
+}
+
 function truncate(str, max) {
   const s = String(str || '').replace(/\s+/g, ' ').trim();
   if (s.length <= max) return s;
@@ -120,43 +146,44 @@ export function describeToolCall(rawName, rawArgs) {
   const clean = cleanToolName(rawName);
   if (!clean) return 'Running step';
   const args = parseToolArgs(rawArgs);
-  const filePath =
+  const filePath = unwrapArgString(
     args.Path || args.path || args.TargetFile || args.targetFile ||
-    args.AbsolutePath || args.DirectoryPath || args.SearchPath || '';
-  const fileName = typeof filePath === 'string' && filePath.trim() ? basename(filePath.trim()) : '';
+    args.AbsolutePath || args.DirectoryPath || args.SearchPath || ''
+  );
+  const fileName = filePath ? basename(filePath) : '';
 
   if (clean === 'edit_file' || clean === 'replace_file_content' || clean === 'multi_replace_file_content') {
     return fileName ? `Edited ${truncate(fileName, 28)}` : 'Edited file';
   }
   if (clean === 'write_file' || clean === 'write_to_file') {
-    const verb = args.Overwrite ? 'Updated' : 'Created';
+    const verb = unwrapArgBool(args.Overwrite) ? 'Updated' : 'Created';
     return fileName ? `${verb} ${truncate(fileName, 26)}` : `${verb} file`;
   }
   if (clean === 'read_file' || clean === 'view_file' || clean === 'view_file_outline' || clean === 'view_code_item') {
     return fileName ? `Read ${truncate(fileName, 30)}` : 'Read file';
   }
   if (clean === 'run_command') {
-    const summary = typeof args.toolSummary === 'string' ? args.toolSummary.trim() : '';
+    const summary = unwrapArgString(args.toolSummary);
     if (summary) return truncate(summary, 36);
-    const cmdLine = typeof args.CommandLine === 'string' ? args.CommandLine.split('\n')[0].trim() : '';
+    const cmdLine = unwrapArgString(args.CommandLine).split('\n')[0].trim();
     if (cmdLine) return `Ran ${truncate(cmdLine, 30)}`;
     return 'Ran command';
   }
   if (clean === 'search_web') {
-    const q = typeof args.query === 'string' ? args.query.trim() : '';
+    const q = unwrapArgString(args.query);
     return q ? `Searched "${truncate(q, 24)}"` : 'Searched web';
   }
   if (clean === 'grep_search' || clean === 'search_code' || clean === 'search_graph' || clean === 'find_by_name') {
-    const q = args.Query || args.Pattern || args.name_pattern || args.query || fileName;
+    const q = unwrapArgString(args.Query || args.Pattern || args.name_pattern || args.query) || fileName;
     return q ? `Searched ${truncate(String(q), 26)}` : 'Searched codebase';
   }
   if (clean === 'invoke_subagent') {
-    const role = args.Role || args.TypeName || 'subagent';
-    return `Agent · ${truncate(String(role), 26)}`;
+    const role = unwrapArgString(args.Role || args.TypeName) || 'subagent';
+    return `Agent · ${truncate(role, 26)}`;
   }
   if (clean === 'call_mcp_tool') {
-    const tool = args.ToolName || args.ServerName || 'tool';
-    return `MCP · ${truncate(String(tool), 28)}`;
+    const tool = unwrapArgString(args.ToolName || args.ServerName) || 'tool';
+    return `MCP · ${truncate(tool, 28)}`;
   }
   return truncate(clean.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()), 34);
 }

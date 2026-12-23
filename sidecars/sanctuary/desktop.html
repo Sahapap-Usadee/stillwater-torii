@@ -7,12 +7,21 @@
   <link rel="stylesheet" href="/desktop.css">
 </head>
 <body>
-  <div class="island-root" id="island-root" data-view="pill" data-state="idle" data-style="maiden" data-ctx-tier="calm" data-ghost="false">
+  <div class="island-root" id="island-root"
+       data-view="pill"
+       data-state="idle"
+       data-style="maiden"
+       data-ctx-tier="calm"
+       data-ghost="false"
+       data-anchor-x="right"
+       data-anchor-y="bottom"
+       style="--orb-vis: 116px">
+
     <div class="island-surface" id="island-surface">
 
-      <!-- === SHARED INTERACTIVE JEWEL (scales across Orb, Pill, and Drawer) === -->
+      <!-- === TOP INTERACTIVE BAND (scales smoothly across Jewel, Pill, and Drawer) === -->
       <div class="top-band" id="drag-handle">
-        <div class="jewel-slot" id="jewel-slot" title="Drag to move · Tap to interact · Double-click to focus Antigravity">
+        <div class="jewel-slot" id="jewel-slot" title="Drag to move · Tap jewel to interact · Double-click to jump to Antigravity">
           <svg class="precision-ring" viewBox="0 0 120 120" aria-hidden="true">
             <defs>
               <linearGradient id="ringCalmLight" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -76,12 +85,12 @@
           <div class="tele-row-sub">
             <span class="mono tele-pct" id="tele-pct">0%</span>
             <span class="tele-sep">·</span>
-            <span class="mono tele-tokens" id="tele-tokens">0 / 512k</span>
-            <span class="tele-sep tele-cache-sep">·</span>
-            <span class="mono tele-cache" id="tele-cache">99% hit</span>
+            <span class="mono tele-tokens" id="tele-tokens">0/512k</span>
+            <span class="tele-sep tele-extra-sep">·</span>
+            <span class="mono tele-extra" id="tele-extra">0 overhead</span>
           </div>
           <div class="liquid-meter" aria-hidden="true">
-            <div class="liquid-fill" id="liquid-fill" style="width: 0%"></div>
+            <div class="liquid-fill" id="liquid-fill" style="width: 2%"></div>
           </div>
         </div>
 
@@ -117,69 +126,89 @@
         </div>
       </div>
 
-      <!-- === EXPANDED ADAPTIVE HYBRID COMMAND DRAWER === -->
+      <!-- === CONSTANT-HEIGHT MISSION COMMAND DRAWER === -->
       <div class="drawer-body" id="drawer-body">
 
-        <!-- 1. Tonal Telemetry Strip -->
+        <!-- 1. Interactive Tonal Telemetry Trio -->
         <div class="metric-tiles">
-          <div class="tile" id="tile-ctx">
+          <button class="tile tile-btn" id="tile-ctx" type="button" title="Click to copy /compact">
             <span class="tile-k">Context</span>
-            <span class="tile-v mono" id="tile-ctx-val">0%</span>
+            <span class="tile-v mono" id="tile-ctx-val">0.0%</span>
             <span class="tile-sub mono" id="tile-ctx-sub">512k free</span>
-          </div>
+          </button>
           <div class="tile">
             <span class="tile-k">Cache Hit</span>
             <span class="tile-v mono" id="tile-cache-val">—</span>
-            <span class="tile-sub" id="tile-model-sub">Antigravity</span>
+            <span class="tile-sub mono" id="tile-cache-sub">0 saved</span>
           </div>
-          <div class="tile">
-            <span class="tile-k">Activity</span>
-            <span class="tile-v mono" id="tile-turn-val">0 turns</span>
-            <span class="tile-sub mono" id="tile-tool-sub">0 tools</span>
-          </div>
+          <button class="tile tile-btn" id="tile-files" type="button" title="Jump to modified session files">
+            <span class="tile-k">Footprint</span>
+            <span class="tile-v mono" id="tile-files-val">0 edited</span>
+            <span class="tile-sub mono" id="tile-files-sub">0t · 0 tools</span>
+          </button>
         </div>
 
-        <!-- 2. Adaptive Hybrid Hub (Live Agent Feed <-> Next Prompt Queue) -->
+        <!-- 2. 3-Tab GPU Sliding Mission Hub (Live | Files | Queue) -->
         <div class="drawer-section hub-section" id="hub-section" data-hub="live">
           <div class="sec-head">
-            <div class="seg-track hub-tabs" role="tablist" aria-label="Drawer mode">
-              <button class="seg-btn is-on" id="tab-live" role="tab" aria-selected="true" data-hub-tab="live" type="button">
+            <div class="hub-tabs" id="hub-tabs" role="tablist" aria-label="Mission hub" style="--hub-idx: 0">
+              <span class="hub-slider" aria-hidden="true"></span>
+              <button class="hub-tab is-on" id="tab-live" role="tab" aria-selected="true" data-hub-tab="live" type="button">
                 <span class="hub-live-dot" aria-hidden="true"></span>
                 <span>Live</span>
               </button>
-              <button class="seg-btn" id="tab-queue" role="tab" aria-selected="false" data-hub-tab="queue" type="button">
+              <button class="hub-tab" id="tab-files" role="tab" aria-selected="false" data-hub-tab="files" type="button">
+                <span>Files</span>
+                <span class="hub-count mono" id="files-badge" hidden>0</span>
+              </button>
+              <button class="hub-tab" id="tab-queue" role="tab" aria-selected="false" data-hub-tab="queue" type="button">
                 <span>Queue</span>
-                <span class="hub-count" id="queue-badge" hidden>1</span>
+                <span class="hub-count mono" id="queue-badge" hidden>0</span>
               </button>
             </div>
+
             <div class="hub-head-right">
-              <button class="mini-ghost only-queue" id="btn-paste-clip" type="button" title="Insert current macOS clipboard into prompt">
-                <span>+ Paste</span>
-              </button>
-              <span class="sec-hint" id="hub-feedback">Hooks live</span>
+              <div class="micro-seg only-files" role="group" aria-label="Filter footprint">
+                <button class="micro-btn is-on" data-ov-fp="changed" type="button">Edited</button>
+                <button class="micro-btn" data-ov-fp="commands" type="button">Cmds</button>
+              </div>
+              <button class="mini-ghost only-queue" id="btn-paste-clip" type="button" title="Insert current macOS clipboard into prompt">+ Paste</button>
+              <span class="sec-hint only-live" id="hub-feedback">Hooks live</span>
             </div>
           </div>
 
-          <!-- Pane A: Real-Time Agent Activity Feed + Smart 1-Click Actions -->
+          <!-- Pane A: Real-Time Filtered Activity Stream + High-Utility Dev Actions -->
           <div class="hub-pane" id="pane-live">
             <ul class="live-feed" id="live-feed">
               <li class="live-empty">Watching Antigravity hooks in real time (0 tokens).</li>
             </ul>
             <div class="smart-actions">
-              <button class="btn-soft btn-compact" id="btn-quick-compact" type="button" title="Copy /compact to clipboard and jump to Antigravity">
+              <button class="btn-soft btn-compact" id="btn-quick-compact" type="button" title="Copy /compact and jump straight to Antigravity">
                 <span class="mono">/compact</span>
                 <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5.5 3.5H12.5V10.5M12.5 3.5L3.5 12.5"/>
                 </svg>
               </button>
-              <button class="btn-soft" id="btn-quick-feed" type="button" title="Drop food for the koi">Feed Koi</button>
-              <button class="btn-soft" id="btn-quick-pat" type="button" title="Pat the Shrine Maiden">Pat</button>
+              <button class="btn-soft btn-handoff" id="btn-quick-handoff" type="button" title="Copy Markdown session summary (modified files, commands, context)">
+                <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="5" y="4.5" width="8" height="9.5" rx="1.4"/>
+                  <path d="M11 4.5V3.2A1.2 1.2 0 0 0 9.8 2H3.7A1.2 1.2 0 0 0 2.5 3.2v7.6A1.2 1.2 0 0 0 3.7 12H5"/>
+                </svg>
+                <span id="ov-handoff-lbl">Copy Handoff</span>
+              </button>
             </div>
           </div>
 
-          <!-- Pane B: Next Prompt Queue + Clipboard Grab + Pinned Snippets -->
+          <!-- Pane B: Floating Session Footprint (1-Click Path / Command Copy From Any App) -->
+          <div class="hub-pane" id="pane-files" hidden>
+            <ul class="ov-fp-list" id="ov-fp-list">
+              <li class="live-empty">Files edited or commands run in this session appear here.</li>
+            </ul>
+          </div>
+
+          <!-- Pane C: Next Prompt Queue + Clipboard Grab + Horizontal Pinned Snippets -->
           <div class="hub-pane" id="pane-queue" hidden>
-            <textarea id="scratch-input" class="scratch-input" rows="3" placeholder="Queue your next prompt or paste a bug trace while Antigravity runs…"></textarea>
+            <textarea id="scratch-input" class="scratch-input" rows="3" placeholder="Queue your next prompt or paste a stack trace while Antigravity runs…"></textarea>
             <div class="scratch-actions">
               <button class="btn-accent" id="btn-copy-jump" type="button" title="Copy prompt to clipboard and focus Antigravity (Cmd+Enter)">
                 <span>Copy &amp; Jump</span>
@@ -188,15 +217,15 @@
               <button class="btn-soft" id="btn-copy-only" type="button">Copy</button>
               <button class="btn-soft" id="btn-pin-note" type="button" title="Save as 1-click pinned snippet">Pin</button>
             </div>
-            <div class="pin-list" id="pin-list" hidden></div>
+            <div class="pin-strip" id="pin-list" hidden></div>
           </div>
         </div>
 
-        <!-- 3. Focus Timer (macOS segmented track + unambiguous Start/Pause) -->
-        <div class="drawer-section focus-section">
+        <!-- 3. Focus Timer + Glowing Ember Progress -->
+        <div class="drawer-section focus-section" id="focus-section">
           <div class="focus-bar">
             <div class="focus-left">
-              <span class="sec-title">Focus Timer</span>
+              <span class="sec-title">Focus</span>
               <span class="focus-readout mono" id="drawer-focus-clock">25:00</span>
             </div>
             <div class="focus-right">
@@ -208,9 +237,12 @@
               <button class="btn-accent btn-xs" id="btn-drawer-focus" type="button">Start</button>
             </div>
           </div>
+          <div class="ember-track" aria-hidden="true">
+            <div class="ember-fill" id="ov-focus-fill" style="width: 100%"></div>
+          </div>
         </div>
 
-        <!-- 4. Clean 3-Control Deck (Jewel Visual · Zen Sound · Ghost Opacity) -->
+        <!-- 4. Clean 3-Control Deck -->
         <div class="control-deck">
           <button class="deck-chip" id="btn-style-cycle" type="button" title="Cycle Jewel visual: Maiden, Koi, or Liquid Pulse">
             <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -226,7 +258,7 @@
             </svg>
             <span id="audio-lbl">Sound</span>
           </button>
-          <button class="deck-chip" id="btn-ghost-toggle" type="button" aria-pressed="false" title="Ghost Mode: fade to 55% opacity while resting">
+          <button class="deck-chip" id="btn-ghost-toggle" type="button" aria-pressed="false" title="Ghost Mode: fade to 56% opacity while resting">
             <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2.5 8s2.2-3.6 5.5-3.6S13.5 8 13.5 8s-2.2 3.6-5.5 3.6S2.5 8 2.5 8Z"/>
               <circle cx="8" cy="8" r="1.5"/>

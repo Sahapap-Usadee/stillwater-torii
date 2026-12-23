@@ -1,7 +1,7 @@
 import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
-import { cleanToolName } from './hook-bridge.mjs';
+import { cleanToolName, unwrapArgBool, unwrapArgString } from './hook-bridge.mjs';
 
 const DEFAULT_CONTEXT_LIMIT = 512_000;
 const UUID_RE = /^[a-zA-Z0-9_-]{8,128}$/;
@@ -196,21 +196,19 @@ function recordToolFootprint(tc, stepTs, st) {
   if (!args) return;
 
   if (EDIT_TOOLS.has(name) || WRITE_TOOLS.has(name) || READ_TOOLS.has(name)) {
-    const rawPath = args.Path || args.path || args.TargetFile || args.targetFile || args.AbsolutePath;
-    if (typeof rawPath !== 'string' || !rawPath.trim()) return;
-    const cleanPath = rawPath.trim();
+    const cleanPath = unwrapArgString(args.Path || args.path || args.TargetFile || args.targetFile || args.AbsolutePath);
+    if (!cleanPath || cleanPath.length < 2) return;
     if (cleanPath.includes('/.system_generated/logs/transcript')) return;
 
     let nextStatus = 'read';
     if (EDIT_TOOLS.has(name)) nextStatus = 'modified';
-    else if (WRITE_TOOLS.has(name)) nextStatus = args.Overwrite ? 'modified' : 'created';
+    else if (WRITE_TOOLS.has(name)) nextStatus = unwrapArgBool(args.Overwrite) ? 'modified' : 'created';
 
     const existing = st.fileMap.get(cleanPath);
     if (existing) {
       existing.count += 1;
       existing.lastAt = stepTs || existing.lastAt;
       existing.seq = ++st.seq;
-      // Preserve highest-impact status: created > modified > read
       if (existing.status === 'read' && nextStatus !== 'read') {
         existing.status = nextStatus;
       } else if (existing.status === 'modified' && nextStatus === 'created') {
@@ -231,12 +229,11 @@ function recordToolFootprint(tc, stepTs, st) {
   }
 
   if (name === 'run_command') {
-    const rawCmd = typeof args.CommandLine === 'string' ? args.CommandLine.trim() : '';
+    const rawCmd = unwrapArgString(args.CommandLine || args.command);
     if (!rawCmd) return;
     const firstLine = rawCmd.split('\n').map(l => l.trim()).find(Boolean) || rawCmd;
-    const summary = typeof args.toolSummary === 'string' && args.toolSummary.trim()
-      ? args.toolSummary.trim().slice(0, 64)
-      : firstLine.slice(0, 48);
+    const rawSummary = unwrapArgString(args.toolSummary);
+    const summary = rawSummary ? rawSummary.slice(0, 64) : firstLine.slice(0, 48);
     st.commands.push({
       summary,
       cmd: firstLine.slice(0, 240),
@@ -438,15 +435,21 @@ export function readLiveContext(conversationId, hintAppDataDir) {
     : null;
 
   const allFiles = [...st.fileMap.values()].sort((a, b) => b.seq - a.seq);
-  let changedCount = 0;
-  let readCount = 0;
+  const changedFiles = [];
+  const readFiles = [];
   for (let i = 0; i < allFiles.length; i++) {
-    if (allFiles[i].status === 'read') readCount++;
-    else changedCount++;
+    if (allFiles[i].status === 'read') readFiles.push(allFiles[i]);
+    else changedFiles.push(allFiles[i]);
   }
-  const files = allFiles.slice(0, MAX_FILES).map(({ path, name, dir, status, count, lastAt }) => ({
+  const mapFile = ({ path, name, dir, status, count, lastAt }) => ({
     path, name, dir, status, count, lastAt,
-  }));
+  });
+  const files = [
+    ...changedFiles.slice(0, 24),
+    ...readFiles.slice(0, 18),
+  ].map(mapFile);
+  const changedCount = changedFiles.length;
+  const readCount = readFiles.length;
 
   const commands = st.commands
     .slice(-MAX_COMMANDS)
