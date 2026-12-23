@@ -1,4 +1,4 @@
-/* Stillwater Torii v3.2.0 — Unified 2x Retina Shrine Pond Engine (Zero-Slop, 36-Slice Tangent Koi, Cached Glows) */
+/* Stillwater Torii v4.0.0 — Unified 2x Retina Shrine Pond Engine (Zero-Slop, 36-Slice Tangent Koi, Cached Glows) */
 (() => {
   'use strict';
 
@@ -85,7 +85,6 @@
       this.lanternBlend = 1.0;
       this.batteryGuard = true;
       this.externalPaused = false;
-      this.unlocks = { goldenKoi: false, platinumKoi: false, fireflies: false };
 
       this.time = 0;
       this.lastTs = 0;
@@ -272,10 +271,10 @@
       }
 
       this.koi = [
-        this._makeKoi('kohaku', 0.56, 0.58, 0.22, 0.94, true),
-        this._makeKoi('sanke', 0.68, 0.48, -2.3, 0.80, true),
-        this._makeKoi('gold', 0.72, 0.74, 2.75, 0.88, false),
-        this._makeKoi('platinum', 0.50, 0.78, -0.45, 0.82, false),
+        this._makeKoi('kohaku', 0.56, 0.58, 0.22, 0.94),
+        this._makeKoi('sanke', 0.68, 0.48, -2.3, 0.80),
+        this._makeKoi('gold', 0.72, 0.74, 2.75, 0.88),
+        this._makeKoi('platinum', 0.50, 0.78, -0.45, 0.82),
       ];
       this._repositionKoiForMode();
     }
@@ -320,14 +319,13 @@
       }
     }
 
-    _makeKoi(id, x, y, angle, scale, alwaysVisible) {
+    _makeKoi(id, x, y, angle, scale) {
       return {
         id, x, y, angle,
         targetAngle: angle,
         speed: 0.040,
         baseSpeed: 0.036 + Math.random() * 0.010,
         scale,
-        alwaysVisible,
         swimPhase: Math.random() * Math.PI * 2,
         kickPhase: Math.random() * Math.PI * 2,
         wanderTimer: 1.8 + Math.random() * 2.6,
@@ -427,7 +425,7 @@
       this.wake();
     }
 
-    setConfig({ lanternLit, batteryGuard, unlocks }) {
+    setConfig({ lanternLit, batteryGuard }) {
       let dirty = false;
       if (typeof lanternLit === 'boolean' && this.lanternLit !== lanternLit) {
         this.lanternLit = lanternLit;
@@ -436,21 +434,6 @@
       if (typeof batteryGuard === 'boolean' && this.batteryGuard !== batteryGuard) {
         this.batteryGuard = batteryGuard;
         this._syncSleep();
-      }
-      if (unlocks) {
-        const nextU = {
-          goldenKoi: Boolean(unlocks.goldenKoi),
-          platinumKoi: Boolean(unlocks.platinumKoi),
-          fireflies: Boolean(unlocks.fireflies),
-        };
-        if (
-          nextU.goldenKoi !== this.unlocks.goldenKoi ||
-          nextU.platinumKoi !== this.unlocks.platinumKoi ||
-          nextU.fireflies !== this.unlocks.fireflies
-        ) {
-          this.unlocks = nextU;
-          dirty = true;
-        }
       }
       if (dirty && this.sleeping) this.renderFrame();
     }
@@ -733,12 +716,9 @@
       this.pellets = this.pellets.filter(p => !p.eaten && this.time - p.createdAt < 18);
     }
 
-    _isKoiVisible(k, idx = 0) {
+    _isKoiVisible(_k, idx = 0) {
       if (this.orbMode === 'maiden' && idx >= 2) return false;
-      if (k.alwaysVisible) return true;
-      if (k.id === 'gold') return Boolean(this.unlocks.goldenKoi);
-      if (k.id === 'platinum') return Boolean(this.unlocks.platinumKoi);
-      return false;
+      return true;
     }
 
     // Silk-smooth 36-slice tangent-rotated Nishikigoi (zero sawtooth stair-steps!)
@@ -1059,7 +1039,7 @@
       }
 
       // 10. Crisp delicate pinpoint fireflies strictly over the open water (never fuzzy blobs on kimono!)
-      if (m.isDark && this.unlocks.fireflies) {
+      if (m.isDark) {
         const count = this.orbMode ? 2 : this.fireflies.length;
         for (let i = 0; i < count; i++) {
           const ff = this.fireflies[i];

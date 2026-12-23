@@ -3,7 +3,7 @@
   "args": ["--disable-warning=ExperimentalWarning", "main.mjs"],
   "restart_policy": "always",
   "display_name": "Stillwater Sanctuary",
-  "description": "Interactive seaside shrine koi pond sidecar synced to zero-token Antigravity lifecycle hooks, with a shallow-water Context Vessel, offline Zen soundscape mixer, and incense focus timer.",
+  "description": "Stillwater Studio Side Pane with a full-bleed 2x Retina koi pond, live context sparkline, burn-rate forecast, session file and command footprint, synced focus timer, and offline Web Audio zen soundscape via zero-token lifecycle hooks.",
   "has_web_ui": true,
   "agent_permissions": {
     "allows_user_interactions": false

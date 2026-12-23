@@ -1,4 +1,4 @@
-/* Stillwater Dynamic Sanctuary v3.1.0 — Adaptive Hybrid HUD (Live Feed + Next Prompt Queue) */
+/* Stillwater Dynamic Sanctuary v4.0.0 — Adaptive Hybrid HUD (Adaptive Polling + Rev Short-Circuit + Rich Hooks) */
 (() => {
   'use strict';
 
@@ -38,6 +38,7 @@
   const initForm = new URLSearchParams(location.search).get('form') === 'orb' ? 'orb' : 'pill';
   const audio = new window.ZenAudioEngine();
   let lastSnap = null;
+  let lastRev = '';
   let curView = initForm;
   let curHubTab = 'live'; // 'live' | 'queue'
   let userPinnedHubTab = false;
@@ -52,6 +53,9 @@
   let lastPinsKey = '';
   let scratchSaveTimer = null;
   let feedbackTimer = null;
+  let pollTimer = null;
+  let polling = false;
+  let relTimeTick = 0;
   let consecutiveFailures = 0;
   let lastTapAt = 0;
 
@@ -321,7 +325,7 @@
 
   function renderLiveFeed(events) {
     const items = (events || []).slice(-3).reverse();
-    const key = items.map(e => `${e.label}|${e.kind}|${formatRelTime(e.at)}`).join(';;');
+    const key = items.map(e => `${e.label}|${e.kind}|${e.at}`).join(';;');
     if (key === lastFeedKey) return;
     lastFeedKey = key;
     const list = $('live-feed');
@@ -344,6 +348,7 @@
       lbl.textContent = ev.label || 'Activity';
       const tm = document.createElement('span');
       tm.className = 'live-time mono';
+      tm.dataset.ts = String(ev.at || '');
       tm.textContent = formatRelTime(ev.at);
       li.append(dot, lbl, tm);
       list.appendChild(li);
@@ -414,9 +419,10 @@
   }
 
   function applySnapshot(snap) {
-    if (!snap) return;
+    if (!snap || snap.unchanged) return;
     lastSnap = snap;
-    const { hook, context, prefs, unlocks, focus, scratchpad } = snap;
+    if (snap.rev) lastRev = snap.rev;
+    const { hook, context, prefs, focus, scratchpad } = snap;
     const state = hook?.state || 'idle';
     const style = STYLE_ORDER.includes(prefs?.desktopStyle) ? prefs.desktopStyle : 'maiden';
     const desiredForm = prefs?.desktopForm === 'orb' ? 'orb' : 'pill';
@@ -454,10 +460,11 @@
       }
     }
 
-    const toolLabel = hook?.tool && ['reading', 'coding', 'running'].includes(state)
-      ? ` · ${hook.tool.replace(/_/g, ' ')}`
-      : '';
-    $('tele-title').textContent = (STATE_TITLES[state] || 'Stillwater') + toolLabel;
+    if (ACTIVE_STATES.has(state) && state !== 'error' && hook?.actionLabel) {
+      $('tele-title').textContent = hook.actionLabel;
+    } else {
+      $('tele-title').textContent = STATE_TITLES[state] || 'Stillwater · Ready';
+    }
 
     const pct = Number(context?.usedPercent || 0);
     const used = Number(context?.usedTokens || 0);
@@ -479,7 +486,11 @@
 
     const turns = Number(context?.turns || 0);
     $('tile-ctx-val').textContent = `${pct.toFixed(1)}%`;
-    $('tile-ctx-sub').textContent = pct >= 75 ? 'Try /compact' : `${formatCompact(free)} free`;
+    $('tile-ctx-sub').textContent = pct >= 75
+      ? 'Try /compact'
+      : (context?.estTurnsLeft !== null && context?.estTurnsLeft !== undefined && context?.burnRatePerTurn > 0)
+        ? `~${context.estTurnsLeft} steps left`
+        : `${formatCompact(free)} free`;
     $('tile-cache-val').textContent = used > 0 && cacheVal > 0 ? `${cacheVal}%` : '—';
     $('tile-model-sub').textContent = context?.model || 'Antigravity';
     $('tile-turn-val').textContent = `${turns} ${turns === 1 ? 'turn' : 'turns'}`;
@@ -517,7 +528,6 @@
     pond.setConfig({
       lanternLit: prefs?.lanternLit ?? true,
       batteryGuard: false,
-      unlocks,
     });
     if (prefs?.soundMaster === false && audio.enabled) {
       audio.setEnabled(false);
@@ -689,23 +699,42 @@
     if (lastSnap?.focus?.running || lastSnap?.turn?.active) {
       updateLiveClocksAndRing();
     }
+    relTimeTick++;
+    if (relTimeTick % 5 === 0) {
+      document.querySelectorAll('.live-time[data-ts]').forEach(el => {
+        const ts = Number(el.dataset.ts);
+        if (ts) el.textContent = formatRelTime(ts);
+      });
+    }
   }, 1000);
 
+  function scheduleNextPoll() {
+    if (pollTimer) clearTimeout(pollTimer);
+    const isActive = ACTIVE_STATES.has(lastSnap?.hook?.state);
+    pollTimer = setTimeout(() => void poll(), isActive ? 800 : 2400);
+  }
+
   async function poll() {
+    if (polling) return;
+    polling = true;
     try {
-      const res = await fetch('/api/state', { cache: 'no-store', headers: apiHeaders() });
+      const url = lastRev ? `/api/state?since=${encodeURIComponent(lastRev)}` : '/api/state';
+      const res = await fetch(url, { cache: 'no-store', headers: apiHeaders() });
       if (!res.ok) throw new Error('bad status');
       consecutiveFailures = 0;
-      applySnapshot(await res.json());
+      const snap = await res.json();
+      if (snap && !snap.unchanged) applySnapshot(snap);
     } catch {
       consecutiveFailures++;
       if (consecutiveFailures >= 8) {
         postNative({ type: 'close' });
       }
+    } finally {
+      polling = false;
+      scheduleNextPoll();
     }
   }
 
   applyTheme();
   void poll();
-  setInterval(() => void poll(), 1500);
 })();

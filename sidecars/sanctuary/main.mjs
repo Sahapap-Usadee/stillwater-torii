@@ -1,16 +1,18 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { accessSync, constants, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { basename, dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   HOOK_STATE_PATH,
   SANCTUARY_PREFS_PATH,
-  readJsonSafe,
+  readJsonCached,
   writeJsonAtomic,
 } from '../../scripts/hook-bridge.mjs';
 import { readLiveContext } from '../../scripts/context-reader.mjs';
+
+const VERSION = '4.0.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -82,7 +84,7 @@ const WHISPERS = {
     'They remembered you.',
   ],
   thinking: ['Listening to the current…', 'Letting the thought settle…'],
-  reading: ['Tracing the quiet lines…', 'Reading through the scrolls…'],
+  reading: ['Tracing the quiet lines…', 'Reading through the files…'],
   coding: ['Shaping each stone carefully…', 'Steady hands, clear water…'],
   done: ['All clear. Well crafted.', 'The ripple has settled.', 'Another step complete.'],
   error: ['A stone tripped the current.', 'Pause and check the footing.'],
@@ -93,18 +95,28 @@ function pickWhisper(kind) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+// Memoized mtime-backed prefs & scratchpad readers (0 disk reads & 0 allocations when unchanged)
+let lastRawPrefs = null;
+let lastMergedPrefs = null;
+let prefsGen = 1;
+
 function readPrefs() {
-  const stored = readJsonSafe(SANCTUARY_PREFS_PATH, {}) || {};
+  const stored = readJsonCached(SANCTUARY_PREFS_PATH, null);
+  if (stored === lastRawPrefs && lastMergedPrefs) return lastMergedPrefs;
+  lastRawPrefs = stored;
+  const s = stored && typeof stored === 'object' ? stored : {};
   const merged = {
     ...DEFAULT_PREFS,
-    ...stored,
+    ...s,
     volumes: {
-      tide: stored?.volumes?.tide ?? DEFAULT_PREFS.volumes.tide,
-      chime: stored?.volumes?.chime ?? DEFAULT_PREFS.volumes.chime,
-      complete: stored?.volumes?.complete ?? DEFAULT_PREFS.volumes.complete,
+      tide: s?.volumes?.tide ?? DEFAULT_PREFS.volumes.tide,
+      chime: s?.volumes?.chime ?? DEFAULT_PREFS.volumes.chime,
+      complete: s?.volumes?.complete ?? DEFAULT_PREFS.volumes.complete,
     },
   };
   delete merged.weather;
+  lastMergedPrefs = merged;
+  prefsGen++;
   return merged;
 }
 
@@ -116,19 +128,33 @@ function savePrefs(patch) {
     volumes: { ...cur.volumes, ...(patch?.volumes || {}) },
   };
   writeJsonAtomic(SANCTUARY_PREFS_PATH, merged);
+  lastRawPrefs = null;
+  lastMergedPrefs = merged;
+  prefsGen++;
   return merged;
 }
 
+let lastRawScratch = null;
+let lastCleanScratch = null;
+let scratchGen = 1;
+
 function readScratchpad() {
-  const stored = readJsonSafe(SCRATCHPAD_PATH, null);
-  if (!stored || typeof stored !== 'object') return { ...DEFAULT_SCRATCHPAD };
-  return {
-    draft: typeof stored.draft === 'string' ? stored.draft.slice(0, 4000) : '',
-    pins: Array.isArray(stored.pins)
-      ? stored.pins.filter(p => p && typeof p.text === 'string' && p.text.trim()).slice(0, 6)
-      : [],
-    updatedAt: stored.updatedAt || null,
-  };
+  const stored = readJsonCached(SCRATCHPAD_PATH, null);
+  if (stored === lastRawScratch && lastCleanScratch) return lastCleanScratch;
+  lastRawScratch = stored;
+  if (!stored || typeof stored !== 'object') {
+    lastCleanScratch = { ...DEFAULT_SCRATCHPAD };
+  } else {
+    lastCleanScratch = {
+      draft: typeof stored.draft === 'string' ? stored.draft.slice(0, 4000) : '',
+      pins: Array.isArray(stored.pins)
+        ? stored.pins.filter(p => p && typeof p.text === 'string' && p.text.trim()).slice(0, 6)
+        : [],
+      updatedAt: stored.updatedAt || null,
+    };
+  }
+  scratchGen++;
+  return lastCleanScratch;
 }
 
 function saveScratchpad(next) {
@@ -140,10 +166,13 @@ function saveScratchpad(next) {
     updatedAt: Date.now(),
   };
   writeJsonAtomic(SCRATCHPAD_PATH, clean);
+  lastRawScratch = null;
+  lastCleanScratch = clean;
+  scratchGen++;
   return clean;
 }
 
-// === SHARED INCENSE FOCUS TIMER STATE (SYNCED BETWEEN SIDE PANE & FLOATING OVERLAY) ===
+// === SHARED FOCUS TIMER STATE (SYNCED BETWEEN SIDE PANE & FLOATING OVERLAY) ===
 const initPrefs = readPrefs();
 const focusState = {
   totalSec: (initPrefs.focusMinutes || 25) * 60,
@@ -289,6 +318,7 @@ function resolveEffectiveHook(now = Date.now()) {
     return {
       state: previewOverride.state,
       tool: previewOverride.tool || null,
+      actionLabel: previewOverride.label || null,
       event: 'Preview',
       eventId: previewOverride.id,
       updatedAt: previewOverride.at,
@@ -300,11 +330,12 @@ function resolveEffectiveHook(now = Date.now()) {
   }
   previewOverride = null;
 
-  const hook = readJsonSafe(HOOK_STATE_PATH, null);
+  const hook = readJsonCached(HOOK_STATE_PATH, null);
   if (!hook) {
     return {
       state: 'idle',
       tool: null,
+      actionLabel: null,
       event: null,
       eventId: null,
       updatedAt: null,
@@ -326,6 +357,7 @@ function resolveEffectiveHook(now = Date.now()) {
   return {
     state,
     tool: hook.tool || null,
+    actionLabel: hook.actionLabel || null,
     event: hook.event || null,
     eventId: hook.eventId || null,
     conversationId: hook.conversationId || null,
@@ -334,12 +366,33 @@ function resolveEffectiveHook(now = Date.now()) {
     turnStartedAt: hook.turnStartedAt || null,
     turnToolCount: hook.turnToolCount || 0,
     lastStopEventId: hook.lastStopEventId || null,
-    recentEvents: Array.isArray(hook.recentEvents) ? hook.recentEvents.slice(-6) : [],
+    recentEvents: Array.isArray(hook.recentEvents) ? hook.recentEvents.slice(-8) : [],
     isPreview: false,
   };
 }
 
-function buildSnapshot(query = {}, extra = {}) {
+function computeRev({ hook, context, focus, turn, desktopRunning }) {
+  const focusKey = focus.running
+    ? `1:${focus.endsAt}:${focus.totalSec}`
+    : `0:${focus.remainSec}:${focus.totalSec}:${focus.completedEventId || ''}`;
+  return [
+    hook.eventId || '',
+    hook.state,
+    hook.actionLabel || '',
+    context.conversationId || '',
+    context.updatedAt || 0,
+    context.usedTokens,
+    context.toolCalls,
+    context.turns,
+    focusKey,
+    turn.active ? `1:${turn.startedAt}` : `0:${turn.lastDurationSec}`,
+    prefsGen,
+    scratchGen,
+    desktopRunning ? 1 : 0,
+  ].join('|');
+}
+
+function buildSnapshot(query = {}, extra = {}, allowUnchanged = false) {
   const now = Date.now();
   const focus = resolveFocus(now);
   const hook = resolveEffectiveHook(now);
@@ -348,27 +401,26 @@ function buildSnapshot(query = {}, extra = {}) {
   const scratchpad = readScratchpad();
   const reqConv = typeof query?.conversationId === 'string' && query.conversationId ? query.conversationId : hook.conversationId;
   const context = readLiveContext(reqConv, hook.appDataDir);
+  const desktopRunning = isOverlayRunning();
 
-  const bondScore = (prefs.koiFed || 0) + (prefs.maidenPats || 0) + (prefs.sessionsCompleted || 0) * 2;
-  const unlocks = {
-    goldenKoi: prefs.koiFed >= 3 || prefs.sessionsCompleted >= 2 || prefs.maidenPats >= 3,
-    platinumKoi: prefs.koiFed >= 8 || prefs.sessionsCompleted >= 5 || bondScore >= 12,
-    fireflies: prefs.sessionsCompleted >= 3 || prefs.focusCompleted >= 1 || prefs.maidenPats >= 2,
-  };
+  const rev = computeRev({ hook, context, focus, turn, desktopRunning });
+  if (allowUnchanged && !extra.whisper && typeof query?.since === 'string' && query.since === rev) {
+    return { unchanged: true, rev, now };
+  }
 
   return {
     now,
-    version: '3.2.0',
+    rev,
+    version: VERSION,
     hook,
     turn,
     context,
     focus,
     scratchpad,
     prefs,
-    unlocks,
     desktop: {
       supported: isOverlayAvailable(),
-      running: isOverlayRunning(),
+      running: desktopRunning,
       sizes: { orb: ORB_SIZES, pill: PILL_SIZE, drawer: DRAWER_SIZE },
     },
     ...extra,
@@ -467,8 +519,9 @@ function handleAction(data) {
   } else if (kind === 'preview_state') {
     const cycle = [
       { state: 'thinking', label: 'Reflecting on prompt', tool: null },
-      { state: 'reading', label: 'Reading codebase scrolls', tool: 'read_file' },
-      { state: 'coding', label: 'Crafting edits', tool: 'edit_file' },
+      { state: 'reading', label: 'Read context-reader.mjs', tool: 'read_file' },
+      { state: 'coding', label: 'Edited pond-engine.js', tool: 'edit_file' },
+      { state: 'running', label: 'Ran verification suite', tool: 'run_command' },
       { state: 'done', label: 'Turn complete', tool: null },
       { state: 'idle', label: 'Calm stillwater', tool: null },
     ];
@@ -499,7 +552,7 @@ function handleDesktopControl(data) {
   return buildSnapshot(data);
 }
 
-// === STATIC ASSET ALLOWLIST ===
+// === STATIC ASSET ALLOWLIST + MTIME BUFFER CACHE ===
 const POND_ASSETS = new Set([
   'sprite-meta.json',
   'koi-kohaku.webp',
@@ -527,6 +580,17 @@ const DESKTOP_FILES = {
   '/audio-engine.js': './audio-engine.js',
 };
 
+const staticMemCache = new Map();
+function readStaticCached(relUrl) {
+  const fullPath = fileURLToPath(relUrl);
+  const st = statSync(fullPath);
+  const hit = staticMemCache.get(fullPath);
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.buf;
+  const buf = readFileSync(fullPath);
+  staticMemCache.set(fullPath, { mtimeMs: st.mtimeMs, size: st.size, buf });
+  return buf;
+}
+
 // Strictly loopback-only HTTP bridge server with Host, Origin, and cryptographic session token protection
 async function startDesktopBridgeServer() {
   const server = http.createServer(async (req, res) => {
@@ -553,7 +617,8 @@ async function startDesktopBridgeServer() {
         return;
       }
       try {
-        const html = readFileSync(new URL('./desktop.html', import.meta.url), 'utf8')
+        const html = readStaticCached(new URL('./desktop.html', import.meta.url))
+          .toString('utf8')
           .replace('<head>', `<head>\n  <meta name="stillwater-token" content="${BRIDGE_TOKEN}">`);
         res.writeHead(200, { 'Content-Type': MIME['.html'], ...NO_STORE });
         res.end(html);
@@ -567,7 +632,7 @@ async function startDesktopBridgeServer() {
     if (method === 'GET' && DESKTOP_FILES[url.pathname]) {
       try {
         const rel = DESKTOP_FILES[url.pathname];
-        const body = readFileSync(new URL(rel, import.meta.url));
+        const body = readStaticCached(new URL(rel, import.meta.url));
         res.writeHead(200, { 'Content-Type': MIME[extname(rel)] || 'application/octet-stream', ...NO_STORE });
         res.end(body);
       } catch {
@@ -581,7 +646,7 @@ async function startDesktopBridgeServer() {
       const name = basename(url.pathname);
       if (POND_ASSETS.has(name)) {
         try {
-          const body = readFileSync(new URL(`../../assets/pond/${name}`, import.meta.url));
+          const body = readStaticCached(new URL(`../../assets/pond/${name}`, import.meta.url));
           res.writeHead(200, { 'Content-Type': MIME[extname(name)] || 'application/octet-stream', ...STATIC_CACHE });
           res.end(body);
           return;
@@ -617,7 +682,7 @@ async function startDesktopBridgeServer() {
         }
       }
       let out = null;
-      if (url.pathname === '/api/state') out = buildSnapshot(data);
+      if (url.pathname === '/api/state') out = buildSnapshot(data, {}, true);
       else if (url.pathname === '/api/prefs' && method === 'POST') out = handlePrefsUpdate(data);
       else if (url.pathname === '/api/action' && method === 'POST') out = handleAction(data);
       else if (url.pathname === '/api/scratchpad' && method === 'POST') out = handleScratchpadUpdate(data);
@@ -715,13 +780,12 @@ function jsonResponse(data, status = 200) {
 }
 
 function staticFile(relPath, headers = NO_STORE) {
+  const url = new URL(relPath, import.meta.url);
+  const contentType = MIME[extname(relPath)] || 'application/octet-stream';
   return () => {
     try {
-      const content = readFileSync(new URL(relPath, import.meta.url));
-      return new ResponseClass(content, {
-        contentType: MIME[extname(relPath)] || 'application/octet-stream',
-        headers,
-      });
+      const content = readStaticCached(url);
+      return new ResponseClass(content, { contentType, headers });
     } catch {
       return new ResponseClass('Not found', { status: 404, headers: NO_STORE });
     }
@@ -740,7 +804,7 @@ for (const name of POND_ASSETS) {
   app.api(`/assets/pond/${name}`, staticFile(`../../assets/pond/${name}`, STATIC_CACHE), 'GET');
 }
 
-app.api('/api/state', data => jsonResponse(buildSnapshot(data)), 'GET');
+app.api('/api/state', data => jsonResponse(buildSnapshot(data, {}, true)), 'GET');
 app.api('/api/prefs', data => jsonResponse(handlePrefsUpdate(data)), 'POST');
 app.api('/api/action', data => jsonResponse(handleAction(data)), 'POST');
 app.api('/api/scratchpad', data => jsonResponse(handleScratchpadUpdate(data)), 'POST');
