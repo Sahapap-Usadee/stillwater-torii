@@ -29,6 +29,7 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
 
     var globalMouseMonitor: Any?
     var localMouseMonitor: Any?
+    var screenObserver: Any?
 
     init(urlString: String, width: CGFloat, height: CGFloat, x: CGFloat?, y: CGFloat?, alwaysOnTop: Bool) {
         self.urlString = urlString
@@ -42,10 +43,15 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
     deinit {
         if let m = globalMouseMonitor { NSEvent.removeMonitor(m) }
         if let m = localMouseMonitor { NSEvent.removeMonitor(m) }
+        if let o = screenObserver { NotificationCenter.default.removeObserver(o) }
     }
 
     private func screenFor(_ rect: NSRect) -> NSScreen? {
-        NSScreen.screens.first(where: { $0.visibleFrame.intersects(rect) }) ?? NSScreen.main
+        let vis = visibleScreenRect(for: rect)
+        let center = NSPoint(x: vis.midX, y: vis.midY)
+        return NSScreen.screens.first(where: { $0.frame.contains(center) })
+            ?? NSScreen.screens.first(where: { $0.visibleFrame.intersects(vis) })
+            ?? NSScreen.main
     }
 
     private func computeAnchors(for rect: NSRect) -> (String, String) {
@@ -83,28 +89,57 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
 
     private func clampStage(_ rect: NSRect, snap: Bool = false) -> NSRect {
         guard let vf = screenFor(rect)?.visibleFrame else { return rect }
-        let padSide: CGFloat = 16
-        let padTop: CGFloat = 16
-        let padBot: CGFloat = 20
-        let minX = vf.minX - padSide
-        let maxX = vf.maxX - rect.width + padSide
-        let minY = vf.minY - padBot
-        let maxY = vf.maxY - rect.height + padTop
+        // Clamp using the VISIBLE pill/jewel bounds (not the empty invisible stage!)
+        // so users can freely drag the Pill or Compact Jewel to ALL 4 corners and edges.
+        let visOffX = hitCssRect.origin.x
+        let visOffY = stageH - (hitCssRect.origin.y + hitCssRect.height)
+        let visW = hitCssRect.width
+        let visH = hitCssRect.height
+        let minMargin: CGFloat = 10
+        let snapMargin: CGFloat = 14
 
-        var x = min(max(rect.origin.x, minX), maxX)
-        var y = min(max(rect.origin.y, minY), maxY)
+        var vx = min(max(rect.origin.x + visOffX, vf.minX + minMargin), vf.maxX - visW - minMargin)
+        var vy = min(max(rect.origin.y + visOffY, vf.minY + minMargin), vf.maxY - visH - minMargin)
         if snap {
             let snapDist: CGFloat = 26
-            let leftTarget = vf.minX - 10
-            let rightTarget = vf.maxX - rect.width + 10
-            let botTarget = vf.minY - 12
-            let topTarget = vf.maxY - rect.height + 10
-            if abs(x - leftTarget) < snapDist { x = leftTarget }
-            if abs(x - rightTarget) < snapDist { x = rightTarget }
-            if abs(y - botTarget) < snapDist { y = botTarget }
-            if abs(y - topTarget) < snapDist { y = topTarget }
+            let leftT = vf.minX + snapMargin
+            let rightT = vf.maxX - visW - snapMargin
+            let botT = vf.minY + snapMargin
+            let topT = vf.maxY - visH - snapMargin
+            if abs(vx - leftT) < snapDist { vx = leftT }
+            if abs(vx - rightT) < snapDist { vx = rightT }
+            if abs(vy - botT) < snapDist { vy = botT }
+            if abs(vy - topT) < snapDist { vy = topT }
         }
-        return NSRect(x: x, y: y, width: rect.width, height: rect.height)
+        return NSRect(x: vx - visOffX, y: vy - visOffY, width: stageW, height: stageH)
+    }
+
+    private func recoverOntoActiveScreen() {
+        guard panel != nil else { return }
+        let beforeVis = visibleScreenRect(for: panel.frame)
+        let clamped = clampStage(panel.frame, snap: true)
+        let (newAX, newAY) = computeAnchors(for: clamped)
+        var target = clamped
+        if newAX != anchorX || newAY != anchorY {
+            let padX: CGFloat = 24
+            let padTop: CGFloat = 24
+            let padBot: CGFloat = 28
+            let innerW = stageW - padX * 2
+            let targetCssX = newAX == "right" ? (padX + innerW - hitCssRect.width) : padX
+            let targetCssY = newAY == "top" ? padTop : (stageH - padBot - hitCssRect.height)
+            let newOriginX = beforeVis.origin.x - targetCssX
+            let newOriginY = beforeVis.origin.y - (stageH - (targetCssY + hitCssRect.height))
+            hitCssRect.origin = NSPoint(x: targetCssX, y: targetCssY)
+            anchorX = newAX
+            anchorY = newAY
+            target = clampStage(NSRect(x: newOriginX, y: newOriginY, width: stageW, height: stageH), snap: true)
+            syncAnchorToJS(instant: true)
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        panel.setFrameOrigin(target.origin)
+        CATransaction.commit()
+        updateClickThrough()
     }
 
     private func syncAnchorToJS(instant: Bool = false) {
@@ -172,6 +207,13 @@ final class OverlayAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessage
         localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] ev in
             self?.updateClickThrough()
             return ev
+        }
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.recoverOntoActiveScreen()
         }
 
         if let url = URL(string: urlString) {

@@ -371,7 +371,7 @@
     pond.setAgentState(state);
     pond.setConfig({ lanternLit: prefs?.lanternLit ?? true, batteryGuard: false });
 
-    if (prefs?.soundMaster === false && audio.enabled) {
+    if ((prefs?.soundMaster === false || (prefs?.soundOwner && prefs.soundOwner !== 'desktop')) && audio.enabled) {
       audio.setEnabled(false);
       $('btn-audio-toggle').setAttribute('aria-pressed', 'false');
     }
@@ -437,7 +437,7 @@
     const next = !audio.enabled;
     audio.setEnabled(next);
     $('btn-audio-toggle').setAttribute('aria-pressed', String(next));
-    void postApi('/api/prefs', { soundMaster: next });
+    void postApi('/api/prefs', { soundMaster: next, soundOwner: next ? 'desktop' : null });
   });
 
   $('btn-ghost-toggle').addEventListener('click', () => {

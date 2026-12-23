@@ -652,22 +652,7 @@ html, body {
   justify-content: space-between;
   gap: 6px;
   min-width: 0;
-  flex-wrap: wrap;
-}
-
-.fp-filters {
-  flex: 1 1 178px;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.fp-filters .seg-btn {
-  justify-content: center;
-  padding: 3.5px 4px;
-  font-size: 10px;
-  gap: 3px;
-  min-width: 0;
+  flex-wrap: nowrap;
 }
 
 .seg-track {
@@ -677,6 +662,21 @@ html, body {
   border-radius: 8px;
   background: var(--track);
   border: 1px solid var(--hairline);
+}
+
+.seg-track.fp-filters {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  gap: 1px;
+}
+
+.seg-track.fp-filters .seg-btn {
+  padding: 3.5px 6px;
+  font-size: 10px;
+  gap: 3px;
 }
 
 .seg-btn {
@@ -703,7 +703,7 @@ html, body {
 
 .seg-count {
   font-size: 9px;
-  opacity: 0.72;
+  opacity: 0.74;
 }
 
 .handoff-btn {
@@ -715,7 +715,7 @@ html, body {
   background: var(--tile);
   color: var(--ink);
   border-radius: 7px;
-  padding: 4.5px 7.5px;
+  padding: 4.5px 8px;
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
@@ -1038,12 +1038,19 @@ input[type="range"] {
   padding-top: 2px;
 }
 
-/* Narrow pane (<345px) precision polish */
+/* Narrow pane (<345px & <312px) precision polish — always crisp single-line toolbar! */
 @media (max-width: 345px) {
   .studio-body { padding: 8px 10px 14px; }
   .horizon-pct { font-size: 18px; }
   .focus-clock { font-size: 19px; }
   .mixer-row { grid-template-columns: 98px 1fr 28px; gap: 6px; }
+  .seg-track.fp-filters .seg-btn { padding: 3.5px 5px; font-size: 9.8px; }
+  .handoff-btn { padding: 4.5px 7px; }
+}
+
+@media (max-width: 312px) {
+  #handoff-lbl { display: none; }
+  .handoff-btn { width: 26px; height: 25px; padding: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

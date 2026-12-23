@@ -72,7 +72,8 @@ function findBrainRoots(hintAppDataDir) {
 function findTranscriptPath(conversationId, hintAppDataDir) {
   const now = Date.now();
 
-  // 1. O(1) cached direct lookup when conversationId is known (1 statSync, 0 readdirSync!)
+  // 1. O(1) cached direct lookup when conversationId is explicitly known:
+  // NEVER fall back to an unrelated chat's transcript if this new chat has no transcript yet!
   if (conversationId && UUID_RE.test(conversationId)) {
     const cacheKey = `${hintAppDataDir || ''}::${conversationId}`;
     const hit = convPathCache.get(cacheKey);
@@ -91,6 +92,7 @@ function findTranscriptPath(conversationId, hintAppDataDir) {
         return { path: p, stat: st, conversationId };
       }
     }
+    return null;
   }
 
   // 2. Throttled fallback scan across brain/ (re-scans at most once every 10s, O(1) statSync in between)

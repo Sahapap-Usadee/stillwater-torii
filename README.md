@@ -11,13 +11,13 @@
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 [![Hooks: Zero-Token](https://img.shields.io/badge/hooks-Zero--Token-1d5b6f.svg)](#zero-token-lifecycle-and-privacy)
 
-[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Stillwater Studio](#stillwater-studio-side-pane) · [Floating Companion](#minimal-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.0/stillwater-torii-live-toggle.mp4)
+[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Stillwater Studio](#stillwater-studio-side-pane) · [Floating Companion](#minimal-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.1/stillwater-torii-live-toggle.mp4)
 
 <br />
 
 <img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii switching between Morning Low Tide (Light) and Moonlit Basalt (Dark) inside Google Antigravity" width="100%" />
 
-*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, the Stillwater Studio Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.0/stillwater-torii-demo.mp4) from release v5.0.0.*
+*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, the Stillwater Studio Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.1/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v5.0.1/stillwater-torii-demo.mp4) from release v5.0.1.*
 
 </div>
 

@@ -21,6 +21,7 @@
   const audio = new window.ZenAudioEngine();
   let lastSnapshot = null;
   let lastRev = '';
+  let lastConvId = '';
   let lastStopId = null;
   let lastFocusDoneId = null;
   let lastEventsKey = '';
@@ -464,11 +465,11 @@
     syncPondMood();
     if (snap.whisper) showWhisper(snap.whisper);
 
-    // Completion Bamboo Chime on new clean Stop event
+    // Completion Bamboo Chime on new clean Stop event (never false-chime when switching chats!)
     if (hook?.lastStopEventId && hook.lastStopEventId !== lastStopId) {
       const wasInit = lastStopId !== null;
       lastStopId = hook.lastStopEventId;
-      if (wasInit && state === 'done') {
+      if (wasInit && state === 'done' && !hook.otherChatActive) {
         if (prefs.completionChime) audio.playBambooKnock();
         showWhisper('All clear. Well crafted.');
       }
@@ -600,7 +601,8 @@
     $('pref-battery').checked = Boolean(prefs.batteryGuard);
     $('pref-chime').checked = Boolean(prefs.completionChime);
 
-    if (prefs.soundMaster === false && audio.enabled) {
+    // Prevent double WebAudio playback if Floating Companion took audio ownership or muted sound
+    if ((prefs.soundMaster === false || (prefs.soundOwner && prefs.soundOwner !== 'sidepane')) && audio.enabled) {
       setSoundUi(false, false);
     }
     audio.setVolumes(prefs.volumes || {});
@@ -709,7 +711,7 @@
     $('btn-sound-quick').setAttribute('aria-pressed', String(on));
     $('icon-sound-on').hidden = !on;
     $('icon-sound-off').hidden = on;
-    if (persist) void postApi('/api/prefs', { soundMaster: Boolean(on) });
+    if (persist) void postApi('/api/prefs', { soundMaster: Boolean(on), soundOwner: on ? 'sidepane' : null });
   }
 
   $('btn-sound-quick').addEventListener('click', () => setSoundUi(!audio.enabled));
@@ -769,6 +771,11 @@
     polling = true;
     syncRootTheme();
     try {
+      const curConv = currentConversationId();
+      if (curConv !== lastConvId) {
+        lastConvId = curConv;
+        lastRev = ''; // Force immediate fresh snapshot when switching chats!
+      }
       const snap = await apiFetch('/api/state', undefined, lastRev ? { since: lastRev } : null);
       if (snap && !snap.unchanged) applySnapshot(snap);
     } catch {

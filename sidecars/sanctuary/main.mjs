@@ -12,7 +12,7 @@ import {
 } from '../../scripts/hook-bridge.mjs';
 import { readLiveContext } from '../../scripts/context-reader.mjs';
 
-const VERSION = '5.0.0';
+const VERSION = '5.0.1';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -39,6 +39,7 @@ const DEFAULT_PREFS = {
   batteryGuard: true,
   completionChime: true,
   soundMaster: false,
+  soundOwner: null, // 'sidepane' | 'desktop' | null (prevents double WebAudio playback!)
   desktopForm: 'pill', // 'pill' | 'orb'
   desktopStyle: 'maiden', // 'maiden' | 'ring' | 'pulse'
   desktopSize: 'medium', // 'compact' | 'medium' | 'large'
@@ -259,8 +260,12 @@ process.once('SIGTERM', () => { stopOverlay(); process.exit(0); });
 process.once('SIGINT', () => { stopOverlay(); process.exit(0); });
 process.once('SIGHUP', () => { stopOverlay(); process.exit(0); });
 
-// === HOOK & SNAPSHOT STATE ===
+// === HOOK & MULTI-CHAT SNAPSHOT STATE ===
 let previewOverride = null;
+// Tracks whichever conversation the user is actively viewing in Antigravity Side Pane
+// so the Floating Companion follows chat switches immediately!
+let activeSidecarConvId = null;
+let activeSidecarConvAt = 0;
 
 function resolveEffectiveHook(now = Date.now()) {
   if (previewOverride && previewOverride.until > now) {
@@ -320,11 +325,12 @@ function resolveEffectiveHook(now = Date.now()) {
   };
 }
 
-function computeRev({ hook, context, focus, turn, desktopRunning }) {
+function computeRev({ reqConv, hook, context, focus, turn, desktopRunning }) {
   const focusKey = focus.running
     ? `1:${focus.endsAt}:${focus.totalSec}`
     : `0:${focus.remainSec}:${focus.totalSec}:${focus.completedEventId || ''}`;
   return [
+    reqConv || '',
     hook.eventId || '',
     hook.state,
     hook.actionLabel || '',
@@ -343,14 +349,50 @@ function computeRev({ hook, context, focus, turn, desktopRunning }) {
 function buildSnapshot(query = {}, extra = {}, allowUnchanged = false) {
   const now = Date.now();
   const focus = resolveFocus(now);
-  const hook = resolveEffectiveHook(now);
-  const turn = trackTurnTiming(hook.state, hook.turnStartedAt, hook.updatedAt, now);
+  const rawHook = resolveEffectiveHook(now);
   const prefs = readPrefs();
-  const reqConv = typeof query?.conversationId === 'string' && query.conversationId ? query.conversationId : hook.conversationId;
-  const context = readLiveContext(reqConv, hook.appDataDir);
+
+  // Sync active conversation from Side Pane so Floating Companion follows chat switches!
+  const explicitConv = typeof query?.conversationId === 'string' && query.conversationId.trim().length >= 8
+    ? query.conversationId.trim()
+    : null;
+  if (explicitConv) {
+    activeSidecarConvId = explicitConv;
+    activeSidecarConvAt = now;
+  }
+
+  // Use Side Pane's active conversation when recent (<12s), otherwise fall back to hook conversation
+  const freshSidecarConv = activeSidecarConvId && (now - activeSidecarConvAt < 12_000) ? activeSidecarConvId : null;
+  const reqConv = explicitConv || freshSidecarConv || rawHook.conversationId || null;
+
+  // Scope hook state cleanly when user switches to a different chat:
+  // - If another chat finished/is idle, do NOT leak its stale events into the viewed chat!
+  // - If another chat is actively running in background, label it clearly without pretending it's idle.
+  let hook = rawHook;
+  if (reqConv && rawHook.conversationId && rawHook.conversationId !== reqConv && !rawHook.isPreview) {
+    if (ACTIVE_STATES.has(rawHook.state)) {
+      hook = {
+        ...rawHook,
+        otherChatActive: true,
+        actionLabel: rawHook.actionLabel ? `Other chat · ${rawHook.actionLabel}` : 'Running in another chat',
+      };
+    } else {
+      hook = {
+        ...rawHook,
+        state: 'idle',
+        tool: null,
+        actionLabel: null,
+        recentEvents: [],
+        otherChatActive: false,
+      };
+    }
+  }
+
+  const turn = trackTurnTiming(hook.state, hook.turnStartedAt, hook.updatedAt, now);
+  const context = readLiveContext(reqConv, rawHook.appDataDir);
   const desktopRunning = isOverlayRunning();
 
-  const rev = computeRev({ hook, context, focus, turn, desktopRunning });
+  const rev = computeRev({ reqConv, hook, context, focus, turn, desktopRunning });
   if (allowUnchanged && !extra.whisper && typeof query?.since === 'string' && query.since === rev) {
     return { unchanged: true, rev, now };
   }
@@ -359,6 +401,7 @@ function buildSnapshot(query = {}, extra = {}, allowUnchanged = false) {
     now,
     rev,
     version: VERSION,
+    activeConversationId: reqConv,
     hook,
     turn,
     context,
@@ -380,6 +423,9 @@ function handlePrefsUpdate(data) {
   if (typeof data?.batteryGuard === 'boolean') allowed.batteryGuard = data.batteryGuard;
   if (typeof data?.completionChime === 'boolean') allowed.completionChime = data.completionChime;
   if (typeof data?.soundMaster === 'boolean') allowed.soundMaster = data.soundMaster;
+  if (data?.soundOwner === 'sidepane' || data?.soundOwner === 'desktop' || data?.soundOwner === null) {
+    allowed.soundOwner = data.soundOwner;
+  }
   if (['pill', 'orb'].includes(data?.desktopForm)) allowed.desktopForm = data.desktopForm;
   if (['maiden', 'ring', 'pulse'].includes(data?.desktopStyle)) allowed.desktopStyle = data.desktopStyle;
   if (['compact', 'medium', 'large'].includes(data?.desktopSize)) allowed.desktopSize = data.desktopSize;
