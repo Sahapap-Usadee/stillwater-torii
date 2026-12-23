@@ -35,22 +35,27 @@
     return BRIDGE_TOKEN ? { ...extra, 'X-Stillwater-Token': BRIDGE_TOKEN } : extra;
   }
 
+  const initForm = new URLSearchParams(location.search).get('form') === 'orb' ? 'orb' : 'pill';
   const audio = new window.ZenAudioEngine();
   let lastSnap = null;
-  let curView = 'pill';
+  let curView = initForm;
   let curHubTab = 'live'; // 'live' | 'queue'
   let userPinnedHubTab = false;
-  let baseForm = 'pill';
+  let baseForm = initForm;
   let autoRevealTimer = null;
   let lastAgentState = 'idle';
   let lastSizeKey = null;
   let lastOnTop = null;
   let lastStopId = null;
   let lastPinCount = 0;
+  let lastFeedKey = '';
+  let lastPinsKey = '';
   let scratchSaveTimer = null;
   let feedbackTimer = null;
   let consecutiveFailures = 0;
   let lastTapAt = 0;
+
+  $('island-root').dataset.view = initForm;
 
   // Strictly mirrors Antigravity Light/Dark (no manual weather override!)
   function isDark() {
@@ -315,16 +320,20 @@
   }
 
   function renderLiveFeed(events) {
+    const items = (events || []).slice(-3).reverse();
+    const key = items.map(e => `${e.label}|${e.kind}|${formatRelTime(e.at)}`).join(';;');
+    if (key === lastFeedKey) return;
+    lastFeedKey = key;
     const list = $('live-feed');
     list.textContent = '';
-    if (!events || !events.length) {
+    if (!items.length) {
       const li = document.createElement('li');
       li.className = 'live-empty';
       li.textContent = 'Watching Antigravity hooks in real time (0 tokens).';
       list.appendChild(li);
       return;
     }
-    for (const ev of [...events].reverse().slice(0, 3)) {
+    for (const ev of items) {
       const li = document.createElement('li');
       li.className = 'live-item';
       const dot = document.createElement('span');
@@ -342,14 +351,18 @@
   }
 
   function renderPins(pins) {
+    const list = pins || [];
+    const key = list.map(p => `${p.id}:${p.text}`).join(';;');
+    if (key === lastPinsKey) return;
+    lastPinsKey = key;
     const box = $('pin-list');
     box.textContent = '';
-    const count = pins?.length || 0;
+    const count = list.length;
     if (!count) {
       box.hidden = true;
     } else {
       box.hidden = false;
-      for (const pin of pins) {
+      for (const pin of list) {
         const chip = document.createElement('span');
         chip.className = 'pin-chip';
         const copyBtn = document.createElement('button');
@@ -499,10 +512,10 @@
     $('btn-ghost-toggle').setAttribute('aria-pressed', String(Boolean(prefs?.desktopGhost)));
 
     pond.setOrbMode(style === 'ring' ? 'ring' : 'maiden');
+    pond.setExternalPause(style === 'pulse');
     pond.setAgentState(state);
     pond.setConfig({
       lanternLit: prefs?.lanternLit ?? true,
-      showMaiden: style === 'maiden',
       batteryGuard: false,
       unlocks,
     });
@@ -672,7 +685,11 @@
   });
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  setInterval(updateLiveClocksAndRing, 1000);
+  setInterval(() => {
+    if (lastSnap?.focus?.running || lastSnap?.turn?.active) {
+      updateLiveClocksAndRing();
+    }
+  }, 1000);
 
   async function poll() {
     try {
@@ -689,7 +706,6 @@
   }
 
   applyTheme();
-  ensureWindowFitsView();
   void poll();
   setInterval(() => void poll(), 1500);
 })();

@@ -11,13 +11,13 @@
 [![Contrast: WCAG AA](https://img.shields.io/badge/contrast-WCAG%20AA-1c6354.svg)](#color-palette-and-contrast)
 [![Hooks: Zero-Token](https://img.shields.io/badge/hooks-Zero--Token-1d5b6f.svg)](#zero-token-lifecycle-and-privacy)
 
-[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Side Pane](#interactive-side-pane) · [Floating Companion](#dynamic-sanctuary-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.1.0/stillwater-torii-live-toggle.mp4)
+[Install](#install) · [Home & Chat](#home-and-chat-previews) · [Side Pane](#interactive-side-pane) · [Floating Companion](#dynamic-sanctuary-floating-companion) · [Optical Motion](#optical-water-and-motion-detail) · [Palette](#color-palette-and-contrast) · [Live MP4](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.2.0/stillwater-torii-live-toggle.mp4)
 
 <br />
 
 <img src="docs/preview-toggle-demo.webp" alt="Live screen recording of Stillwater Torii switching between Morning Low Tide (Light) and Moonlit Basalt (Dark) inside Google Antigravity" width="100%" />
 
-*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.1.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.1.0/stillwater-torii-demo.mp4) from release v3.1.0.*
+*One install brings paired Morning Low Tide (Light) and Moonlit Basalt (Dark) across Home, Chat, Side Pane, and the macOS floating companion. Download the [live toggle MP4 (4.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.2.0/stillwater-torii-live-toggle.mp4) or [full demo reel MP4 (6.8 MiB)](https://github.com/Sahapap-Usadee/stillwater-torii/releases/download/v3.2.0/stillwater-torii-demo.mp4) from release v3.2.0.*
 
 </div>
 
@@ -84,7 +84,7 @@ The Chat view uses dedicated reframed 1080p `18.2 fps` backgrounds so the left m
 
 <img src="docs/sidepane-light-dark.webp" alt="Stillwater Sanctuary interactive Side Pane in Morning Low Tide Light and Moonlit Basalt Dark modes" width="100%" />
 
-- **Live 2x Retina shrine pond.** Features the same Shrine Maiden with smooth natural blinking, breeze-swaying hair, and four spine-bent painterly Nishikigoi (Kohaku, Platinum Ogon, Yamabuki Gold, and Taisho Sanke) gliding over shaded river pebbles, lotus pads, and refracted torii reflections. Click the water to feed the koi, click the Maiden for calm whispers, or toggle the stone lantern (actual unlit stone terrace in Dark mode; diagonal morning `komorebi` sunbeams in Light mode). Syncs strictly with Antigravity Light and Dark modes automatically with Eco Frame Pacing (smooth 30 fps while chatting, 60 fps on interaction or agent activity, and true 0 fps sleep only when collapsed or hidden).
+- **Live 2x Retina shrine pond.** Renders a seamless 2x Retina scene cropped directly from the 5K Stillwater Torii masters (real wet river pebbles, painted lotus pads, Torii reflection, and intact stone lantern at every pane width) paired with smooth natural blinking, breeze-swaying hair, and four 36-slice tangent-curved Nishikigoi (Kohaku, Platinum Ogon, Yamabuki Gold, and Taisho Sanke). Click the water to feed the koi, click the Maiden for calm whispers, or cross-fade the stone lantern ON and OFF (cooling firebox, stone bounce, and water reflection realistically in Dark mode; toggling morning `komorebi` sunbeams in Light mode). Syncs strictly with Antigravity Light and Dark modes automatically with Eco Frame Pacing (smooth 30 fps while chatting, 60 fps on interaction or agent activity, and true 0 fps sleep only when collapsed or hidden).
 - **Shallow-Water Context Vessel.** Reads Antigravity's local session telemetry read-only to display context fill percentage, token headroom (`k/512k`), cache hit rate, turns, and tool calls. Water shifts calmly from sea-teal to amber (`70%`) and vermilion (`85%`) so you know when to run `/compact`.
 - **Offline Web Audio Zen soundscape.** Synthesizes Coastal Shallow Tide, Glass Furin Wind Chimes, and a Bamboo Shishi-odoshi Completion Knock locally using the Web Audio API with zero downloaded audio assets and zero network requests.
 - **Synced Focus Timer.** Run `15`, `25`, or `50` minute deep-work sessions with an animated incense ember gauge synced live between the Side Pane and the floating desktop overlay.
@@ -149,7 +149,7 @@ Every UI seed and all 18 Prism syntax tokens in both Light and Dark themes pass 
 | [`assets/chat-dark.webp`](assets/chat-dark.webp) | Chat (Dark, reframed) | `1920 x 1080` | 64 | `18.2 fps` | `3.68 MiB` |
 | [`assets/chat-column-light.svg`](assets/chat-column-light.svg) | Chat column (Light) | Vector | CSS animated | Native | `9.2 KiB` |
 | [`assets/chat-column-dark.svg`](assets/chat-column-dark.svg) | Chat column (Dark) | Vector | CSS animated | Native | `9.1 KiB` |
-| [`assets/pond/`](assets/pond) | Interactive Side Pane sprites | 2x Retina | 18 WebPs + meta | Live Canvas | `224 KiB` |
+| [`assets/pond/`](assets/pond) | Interactive Side Pane scenes & sprites | 2x Retina | 15 WebPs + meta | Live Canvas | `328 KiB` |
 | [`desktop/stillwater-overlay`](desktop/stillwater-overlay) | macOS Floating Companion | Universal Mach-O | `arm64` + `x86_64` | Native 60 fps | `190 KiB` |
 
 <details>
@@ -174,9 +174,9 @@ stillwater-torii/
 │   ├── chat-column-dark.svg
 │   └── pond/
 │       ├── sprite-meta.json
+│       ├── scene-{light,dark,dark-unlit}.webp
 │       ├── koi-{kohaku,sanke,gold,platinum}.webp
-│       ├── maiden-{light,dark}-{base,blink,hair,foot-near,foot-far}.webp
-│       └── terrace-{light,dark,dark-unlit}.webp
+│       └── maiden-{light,dark}-{blink,hair,foot-near,foot-far}.webp
 ├── scripts/
 │   ├── run-hook.sh
 │   ├── hook-bridge.mjs

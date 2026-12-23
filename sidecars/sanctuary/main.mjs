@@ -37,7 +37,6 @@ const DRAWER_SIZE = { w: 404, h: 454 };
 
 const DEFAULT_PREFS = {
   lanternLit: true,
-  showMaiden: true,
   showWhispers: true,
   batteryGuard: true,
   completionChime: true,
@@ -257,7 +256,7 @@ function startOverlay() {
   const initW = isPill ? PILL_SIZE.w : orbSz;
   const initH = isPill ? PILL_SIZE.h : orbSz;
   const args = [
-    '--url', `http://127.0.0.1:${desktopBridgePort}/desktop?token=${BRIDGE_TOKEN}`,
+    '--url', `http://127.0.0.1:${desktopBridgePort}/desktop?token=${BRIDGE_TOKEN}&form=${isPill ? 'pill' : 'orb'}`,
     '--width', String(initW),
     '--height', String(initH),
     '--on-top', prefs.desktopAlwaysOnTop === false ? '0' : '1',
@@ -280,6 +279,7 @@ function startOverlay() {
 process.once('exit', stopOverlay);
 process.once('SIGTERM', () => { stopOverlay(); process.exit(0); });
 process.once('SIGINT', () => { stopOverlay(); process.exit(0); });
+process.once('SIGHUP', () => { stopOverlay(); process.exit(0); });
 
 // === HOOK & SNAPSHOT STATE ===
 let previewOverride = null;
@@ -353,13 +353,12 @@ function buildSnapshot(query = {}, extra = {}) {
   const unlocks = {
     goldenKoi: prefs.koiFed >= 3 || prefs.sessionsCompleted >= 2 || prefs.maidenPats >= 3,
     platinumKoi: prefs.koiFed >= 8 || prefs.sessionsCompleted >= 5 || bondScore >= 12,
-    lotusBlossoms: Math.min(3, 1 + Math.floor(bondScore / 5)),
     fireflies: prefs.sessionsCompleted >= 3 || prefs.focusCompleted >= 1 || prefs.maidenPats >= 2,
   };
 
   return {
     now,
-    version: '3.1.0',
+    version: '3.2.0',
     hook,
     turn,
     context,
@@ -379,7 +378,6 @@ function buildSnapshot(query = {}, extra = {}) {
 function handlePrefsUpdate(data) {
   const allowed = {};
   if (typeof data?.lanternLit === 'boolean') allowed.lanternLit = data.lanternLit;
-  if (typeof data?.showMaiden === 'boolean') allowed.showMaiden = data.showMaiden;
   if (typeof data?.showWhispers === 'boolean') allowed.showWhispers = data.showWhispers;
   if (typeof data?.batteryGuard === 'boolean') allowed.batteryGuard = data.batteryGuard;
   if (typeof data?.completionChime === 'boolean') allowed.completionChime = data.completionChime;
@@ -466,12 +464,6 @@ function handleAction(data) {
     focusState.totalSec = mins * 60;
     focusState.remainSec = mins * 60;
     savePrefs({ focusMinutes: mins });
-  } else if (kind === 'focus_complete') {
-    focusState.running = false;
-    focusState.endsAt = null;
-    focusState.remainSec = 0;
-    savePrefs({ focusCompleted: (prefs.focusCompleted || 0) + 1 });
-    whisper = 'Incense complete. Well focused.';
   } else if (kind === 'preview_state') {
     const cycle = [
       { state: 'thinking', label: 'Reflecting on prompt', tool: null },
@@ -514,19 +506,17 @@ const POND_ASSETS = new Set([
   'koi-sanke.webp',
   'koi-gold.webp',
   'koi-platinum.webp',
-  'maiden-light-base.webp',
+  'scene-light.webp',
+  'scene-dark.webp',
+  'scene-dark-unlit.webp',
   'maiden-light-blink.webp',
   'maiden-light-hair.webp',
   'maiden-light-foot-near.webp',
   'maiden-light-foot-far.webp',
-  'terrace-light.webp',
-  'maiden-dark-base.webp',
   'maiden-dark-blink.webp',
   'maiden-dark-hair.webp',
   'maiden-dark-foot-near.webp',
   'maiden-dark-foot-far.webp',
-  'terrace-dark.webp',
-  'terrace-dark-unlit.webp',
 ]);
 
 const DESKTOP_FILES = {

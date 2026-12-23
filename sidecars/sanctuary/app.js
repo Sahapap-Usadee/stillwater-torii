@@ -18,7 +18,7 @@
   let lastSnapshot = null;
   let lastStopId = null;
   let lastFocusDoneId = null;
-  let hasInteracted = false;
+  let lastEventsKey = '';
   let whisperTimer = null;
   let vesselPhase = 0;
 
@@ -94,18 +94,10 @@
 
   const pond = new window.StillwaterPond($('pond-canvas'), {
     onFeed() {
-      if (!hasInteracted) {
-        hasInteracted = true;
-        $('pond-hint')?.classList.add('is-faded');
-      }
       if (audio.enabled) audio.playWaterDrop(0.16);
       void postApi('/api/action', { kind: 'feed' });
     },
     onPat() {
-      if (!hasInteracted) {
-        hasInteracted = true;
-        $('pond-hint')?.classList.add('is-faded');
-      }
       if (audio.enabled) audio.playFurinChime(0.22);
       void postApi('/api/action', { kind: 'pat' });
     },
@@ -227,7 +219,6 @@
     pond.setAgentState(state);
     pond.setConfig({
       lanternLit: prefs.lanternLit,
-      showMaiden: prefs.showMaiden,
       batteryGuard: prefs.batteryGuard,
       unlocks,
     });
@@ -273,27 +264,32 @@
     $('ctx-free').textContent = formatCompact(free);
     updateVesselGraphic(context.usedPercent || 0);
 
-    // 3. Activity list
-    const list = $('activity-list');
+    // 3. Activity list (diff-guarded to avoid DOM thrashing every poll!)
     const events = hook?.recentEvents || [];
     $('hook-badge').textContent = hook?.isPreview ? 'Preview' : events.length ? 'Live hooks' : 'Hooks ready';
-    list.textContent = '';
-    if (!events.length) {
-      const li = document.createElement('li');
-      li.className = 'activity-empty';
-      li.textContent = 'Pond responds automatically as Antigravity thinks, reads, codes, and finishes.';
-      list.appendChild(li);
-    } else {
-      for (const ev of [...events].reverse().slice(0, 3)) {
+    const topEvents = [...events].reverse().slice(0, 3);
+    const evKey = topEvents.map(e => `${e.label}|${formatRelTime(e.at)}`).join(';;');
+    if (evKey !== lastEventsKey) {
+      lastEventsKey = evKey;
+      const list = $('activity-list');
+      list.textContent = '';
+      if (!topEvents.length) {
         const li = document.createElement('li');
-        li.className = 'activity-item';
-        const span = document.createElement('span');
-        span.textContent = ev.label;
-        const tm = document.createElement('span');
-        tm.className = 'activity-time mono';
-        tm.textContent = formatRelTime(ev.at);
-        li.append(span, tm);
+        li.className = 'activity-empty';
+        li.textContent = 'Pond responds automatically as Antigravity thinks, reads, codes, and finishes.';
         list.appendChild(li);
+      } else {
+        for (const ev of topEvents) {
+          const li = document.createElement('li');
+          li.className = 'activity-item';
+          const span = document.createElement('span');
+          span.textContent = ev.label;
+          const tm = document.createElement('span');
+          tm.className = 'activity-time mono';
+          tm.textContent = formatRelTime(ev.at);
+          li.append(span, tm);
+          list.appendChild(li);
+        }
       }
     }
 
@@ -317,9 +313,7 @@
       b.classList.toggle('is-selected', b.dataset.dsize === (prefs.desktopSize || 'medium'));
     });
 
-    $('btn-maiden').setAttribute('aria-pressed', String(Boolean(prefs.showMaiden)));
     $('btn-lantern').setAttribute('aria-pressed', String(Boolean(prefs.lanternLit)));
-    $('pref-maiden').checked = Boolean(prefs.showMaiden);
     $('pref-whispers').checked = Boolean(prefs.showWhispers);
     $('pref-battery').checked = Boolean(prefs.batteryGuard);
     $('pref-chime').checked = Boolean(prefs.completionChime);
@@ -391,11 +385,6 @@
     void postApi('/api/prefs', { desktopAlwaysOnTop: e.target.checked });
   });
 
-  $('btn-maiden').addEventListener('click', () => {
-    const cur = lastSnapshot?.prefs?.showMaiden ?? true;
-    void postApi('/api/prefs', { showMaiden: !cur });
-  });
-
   $('btn-lantern').addEventListener('click', () => {
     const cur = lastSnapshot?.prefs?.lanternLit ?? true;
     void postApi('/api/prefs', { lanternLit: !cur });
@@ -439,9 +428,6 @@
   $('btn-pat-chip').addEventListener('click', () => pond.triggerPat());
   $('btn-feed-chip').addEventListener('click', () => pond.dropFood());
 
-  $('pref-maiden').addEventListener('change', e => {
-    void postApi('/api/prefs', { showMaiden: e.target.checked });
-  });
   $('pref-whispers').addEventListener('change', e => {
     void postApi('/api/prefs', { showWhispers: e.target.checked });
   });

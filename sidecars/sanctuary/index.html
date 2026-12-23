@@ -14,31 +14,21 @@
     <section class="pond-card" aria-label="Interactive Stillwater Pond">
       <canvas id="pond-canvas" class="pond-canvas" aria-label="Interactive shallow water koi pond. Click to drop food for the koi."></canvas>
 
-      <div class="pond-overlay pond-top">
-        <div class="status-pill" id="status-pill" data-state="idle" role="status" aria-live="polite">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="status-label">Stillwater · Idle</span>
-        </div>
-      </div>
-
       <!-- Quiet Zen Whisper Bubble (optional, auto-fades, click to dismiss) -->
       <button id="whisper-bubble" class="whisper-bubble" type="button" hidden title="Dismiss whisper">
         <span id="whisper-text"></span>
       </button>
 
       <div class="pond-overlay pond-bottom">
-        <span id="pond-hint" class="pond-hint">Tap maiden or feed koi</span>
+        <div class="status-pill" id="status-pill" data-state="idle" role="status" aria-live="polite" title="Tap maiden to pat or tap water to feed koi">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-label">Stillwater · Idle</span>
+        </div>
         <div class="pond-quick-actions">
           <button id="btn-desktop-quick" class="icon-pill" type="button" aria-pressed="false" title="Toggle Floating Desktop Companion">
             <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="4" width="14" height="10" rx="2"/>
               <path d="M7 17h6M10 14v3"/>
-            </svg>
-          </button>
-          <button id="btn-maiden" class="icon-pill" type="button" aria-pressed="true" title="Show or hide Shrine Maiden">
-            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="10" cy="6.2" r="2.7"/>
-              <path d="M5.2 16c.6-3 2.5-4.8 4.8-4.8s4.2 1.8 4.8 4.8"/>
             </svg>
           </button>
           <button id="btn-lantern" class="icon-pill" type="button" aria-pressed="true" title="Toggle stone lantern glow">
@@ -257,7 +247,7 @@
             <h2 class="card-title">Sanctuary Stillness</h2>
             <p class="card-sub">Quiet milestones unlock pond visitors</p>
           </div>
-          <span class="pill-subtle">v3.1.0</span>
+          <span class="pill-subtle">v3.2.0</span>
         </div>
 
         <div class="stats-grid">
@@ -358,16 +348,6 @@
       </div>
 
       <div class="card prefs-card">
-        <label class="pref-row">
-          <div>
-            <span class="pref-title">Shrine Maiden Companion</span>
-            <span class="pref-sub">Sit at the stone steps (off for pond-only)</span>
-          </div>
-          <span class="switch">
-            <input type="checkbox" id="pref-maiden" checked>
-            <span class="switch-track"></span>
-          </span>
-        </label>
         <label class="pref-row">
           <div>
             <span class="pref-title">Quiet Whispers</span>
